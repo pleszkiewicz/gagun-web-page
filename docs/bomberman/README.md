@@ -6,12 +6,12 @@ Local multiplayer for two, three or four people sharing a keyboard, available at
 
 1. Join by pressing any movement or bomb key belonging to your player. The lobby shows each player's colour, character, controls and readiness. Players can also click their card to join or leave.
 2. With at least two players, a five-second countdown begins. Each newly joined player restarts it so the others have time to join. Space starts immediately.
-3. Players spawn in separate corners of a symmetric 17 × 13 arena. Stone walls cannot be destroyed. Terracotta blocks, neon crates or cardboard boxes can be destroyed. All four corners have two clear exits and an equally placed first range bonus.
+3. Players spawn in separate corners of a 17 × 13 arena. Breakable blocks are randomized independently across the whole board, without mirrored halves. The fixed stone grid keeps its classic pattern. Stone walls cannot be destroyed. Terracotta blocks, neon crates or cardboard boxes can be destroyed. All four corners have two clear exits. Each active player has six nearby hidden bonuses, including an equally placed first range bonus.
 4. Everyone starts with a capacity of two simultaneously active bombs and a two-tile blast range. Tap the action key to place a bomb at your current cell. The fuse lasts 2.4 seconds of game time. You can leave the bomb's tile, but bombs block re-entry. Players can pass each other.
 5. A blast spreads along the four cardinal directions. Stone stops it. The first breakable block in each direction is destroyed and stops that arm of the blast. A bomb hit by a flame detonates immediately, causing chain reactions. Blocks continue to block all explosions in the same chain before removal.
 6. Flames last 0.6 seconds and can eliminate any player, including the bomb's owner. Simultaneous deaths are resolved together, so a simultaneous final knockout is a draw.
 7. Some destroyed blocks reveal bonuses after their flames disappear. Exposed bonuses can be destroyed by a later blast. Pickups apply immediately and last for the current round.
-8. The final survivor earns one point. The round lasts at most 2:30; multiple survivors at the limit draw without points. First to three points wins the match. A new round resets upgrades and generates a fresh symmetric arena, keeping players and match scores. A new match resets scores.
+8. The final survivor earns one point. The round lasts at most 2:30; multiple survivors at the limit draw without points. First to three points wins the match. A new round resets upgrades and generates a fresh random arena, keeping players and match scores. A new match resets scores.
 
 Escape or the pause button freezes movement, fuses, fire and the round clock. Opening the site navigation, switching tabs or losing window focus also pauses a running round; resuming is explicit. Opening the guide pauses the game. Returning to the lobby clears the current match. Leaving this page stops its animation, keyboard handlers and audio.
 
@@ -39,7 +39,11 @@ Many ordinary keyboards cannot register all four players' simultaneous inputs. A
 | Quick feet | Adds 15% of base movement speed | 3 upgrades, +45% |
 | Safety bubble | Absorbs a blast, followed by one second of immunity | One stored shield |
 
-Bonuses are mirrored with the layout. The default hidden-item chance is 40% per breakable block; the first range upgrade near each corner is guaranteed. A placed bomb retains the range it had when planted.
+The bonus budget is six per active player, including the first guaranteed range upgrade. The full board contains exactly 12 bonuses for two players, 18 for three and 24 for four. The budget is declared in `rules.powerupsPerPlayer`; random crate placement uses `rules.crateChance` (68%). A placed bomb retains the range it had when planted.
+
+Each active player's neighborhood gets the same set of bonus types: one range bonus, one extra bomb, one speed upgrade, one shield and two additional types chosen randomly once per round. Locations and the order of the five bonuses after the initial range upgrade are randomized independently for each player, without mirrored placement.
+
+The first range bonus is two grid steps from the spawn; the other five are placed at distances of three, four, five, six and seven steps. Every bonus is strictly closer to its associated spawn than to another active player's spawn. Existing crates are preferred; if a distance band has no crate, a safe non-wall cell in that band becomes a crate. Spawn cells and their two exits stay clear. Bonuses remain shared pickups that any player can collect after reaching them.
 
 ## Three visual proposals
 

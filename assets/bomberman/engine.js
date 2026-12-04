@@ -5,6 +5,8 @@
   const rules = Object.freeze({
     columns: 17,
     rows: 13,
+    crateChance: 0.68,
+    powerupsPerPlayer: 6,
     fuse: 2.4,
     flameDuration: 0.6,
     roundDuration: 150,
@@ -27,26 +29,43 @@
     { id: 3, color: "#57c888", name: "Mint", movement: ["KeyT", "KeyH", "KeyG", "KeyF"], keys: ["T", "H", "G", "F"], bomb: "KeyY", bombLabel: "Y" },
   ]);
 
-  function createBoard(random) {
+  function createBoard(playerIds, random) {
     const board = Array.from({ length: rules.rows }, () => Array(rules.columns).fill(0));
     const hiddenItems = new Map();
-    for (let y = 0; y <= 6; y++) {
-      for (let x = 0; x <= 8; x++) {
-        const wall = x === 0 || y === 0 || (x % 2 === 0 && y % 2 === 0);
-        const safe = (x === 1 && y <= 2) || (y === 1 && x <= 2);
-        const tile = wall ? 1 : !safe && (random() < 0.68 || (x === 3 && y === 1)) ? 2 : 0;
-        const item = tile === 2 && random() < 0.4 ? itemTypes[Math.floor(random() * itemTypes.length)] : null;
-        for (const mirrorY of new Set([y, rules.rows - 1 - y])) {
-          for (const mirrorX of new Set([x, rules.columns - 1 - x])) {
-            board[mirrorY][mirrorX] = tile;
-            if (item) hiddenItems.set(cellKey(mirrorX, mirrorY), item);
-          }
-        }
+    const cells = [];
+    for (let y = 0; y < rules.rows; y++) {
+      for (let x = 0; x < rules.columns; x++) {
+        const wall = x === 0 || y === 0 || x === rules.columns - 1 || y === rules.rows - 1 || (x % 2 === 0 && y % 2 === 0);
+        const safe = spawns.some(([sx, sy]) => Math.abs(x - sx) + Math.abs(y - sy) <= 1);
+        const tile = wall ? 1 : !safe && random() < rules.crateChance ? 2 : 0;
+        board[y][x] = tile;
+        if (!wall && !safe) cells.push({ x, y });
       }
     }
-    for (const [x, y] of [[3, 1], [13, 1], [3, 11], [13, 11]]) {
-      board[y][x] = 2;
-      hiddenItems.set(cellKey(x, y), "flame");
+    const nearbyTypes = ["bomb", "speed", "shield"];
+    while (nearbyTypes.length < rules.powerupsPerPlayer - 1) {
+      nearbyTypes.push(itemTypes[Math.floor(random() * itemTypes.length)]);
+    }
+    const distanceTo = (cell, id) => Math.abs(cell.x - spawns[id][0]) + Math.abs(cell.y - spawns[id][1]);
+    for (const id of playerIds) {
+      const [sx, sy] = spawns[id];
+      const firstX = sx + (sx === 1 ? 2 : -2);
+      board[sy][firstX] = 2;
+      hiddenItems.set(cellKey(firstX, sy), "flame");
+      const localCells = cells.filter(cell => playerIds.every(other => other === id || distanceTo(cell, id) < distanceTo(cell, other)));
+      const types = [...nearbyTypes];
+      for (let i = types.length - 1; i > 0; i--) {
+        const j = Math.floor(random() * (i + 1));
+        [types[i], types[j]] = [types[j], types[i]];
+      }
+      types.forEach((type, index) => {
+        const options = localCells.filter(cell => distanceTo(cell, id) === index + 3);
+        const crates = options.filter(cell => board[cell.y][cell.x] === 2);
+        const candidates = crates.length ? crates : options;
+        const { x, y } = candidates[Math.floor(random() * candidates.length)];
+        board[y][x] = 2;
+        hiddenItems.set(cellKey(x, y), type);
+      });
     }
     return { board, hiddenItems };
   }
@@ -65,7 +84,7 @@
     if (ids.length < 2 || ids.length > 4 || ids.some(id => !controls[id])) {
       throw new Error("A round needs two to four different players.");
     }
-    const { board, hiddenItems } = createBoard(random);
+    const { board, hiddenItems } = createBoard(ids, random);
     const state = {
       board, hiddenItems,
       players: ids.map(id => ({

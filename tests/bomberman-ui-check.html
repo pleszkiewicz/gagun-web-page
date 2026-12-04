@@ -5,7 +5,7 @@
   <title>Bomberman UI regression check</title>
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/pages/bomberman.css?v=7">
-  <script src="/assets/bomberman/engine.js?v=3"></script>
+  <script src="/assets/bomberman/engine.js?v=4"></script>
   <script src="/assets/bomberman/manifest.js?v=2"></script>
   <script src="/pages/bomberman.js?v=7"></script>
 </head>
@@ -41,6 +41,7 @@
       };
       const checkReset = label => {
         checkStats(label);
+        check(state.hiddenItems.size === state.players.length * 6, `${label}: hidden bonus count does not match the player budget`);
         for (const player of state.players) {
           const actual = [player.capacity, player.range, player.speed, player.shield, player.alive];
           check(JSON.stringify(actual) === JSON.stringify([2, 2, 0, false, true]), `${label}, P${player.id + 1}: starting values [${actual}] != [2,2,0,false,true]`);
