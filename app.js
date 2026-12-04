@@ -148,7 +148,7 @@ function migrateLegacyHashRoute() {
   const page = pageModules.find((candidate) => candidate.id === legacyPageId);
 
   if (page) {
-    history.replaceState({ pageId: page.id }, "", getPagePath(page));
+    history.replaceState({ pageId: page.id }, "", `${getPagePath(page)}${window.location.search}`);
   }
 }
 

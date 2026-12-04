@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Orbital UI regression check</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/pages/orbital.css?v=6">
+  <script src="/locales/en.js?v=18"></script>
+  <script src="/assets/orbital/engine.js?v=6"></script>
+  <script src="/assets/orbital/renderer.js?v=5"></script>
+  <script src="/assets/orbital/audio.js?v=1"></script>
+  <script src="/assets/orbital/debug.js?v=3"></script>
+  <script src="/pages/orbital.js?v=8"></script>
+  <style>
+    body { background: #0b1320; color: #e6f0f7; }
+    #run { position: fixed; z-index: 10; right: 12px; top: 12px; padding: 8px 12px; }
+    #result { position: fixed; z-index: 10; bottom: 0; left: 0; max-height: 30vh; max-width: 100%; overflow: auto; padding: 8px 12px; background: #07101fee; color: #a6e7da; font-size: 11px; }
+  </style>
+</head>
+<body>
+  <button id="run">Run UI regression check</button>
+  <pre id="result">Ready</pre>
+  <main class="page-viewport" data-page-id="orbital" tabindex="-1"><div class="page-host" id="host"></div></main>
+  <script>
+    document.querySelector('#run').addEventListener('click', async () => {
+      const game = window.gagunOrbital;
+      const host = document.querySelector('#host');
+      const originals = { createMatch: game.createMatch, createPhysicsLab: game.createPhysicsLab, createRenderer: game.createRenderer, createAudio: game.createAudio, raf: window.requestAnimationFrame, cancel: window.cancelAnimationFrame, matchMedia: window.matchMedia };
+      const originalUrl = window.location.href;
+      const preferences = ['players', 'muted', 'aimRangeDegrees', ...Object.keys(game.physicsControls)].map(key => [key, localStorage.getItem(`gagun.orbital.${key}`)]);
+      let current;
+      let currentLab;
+      let callback;
+      let now = 1000;
+      let cleanup;
+      let checks = 0;
+      let cancellations = 0;
+      let compactMatches = false;
+      const compactListeners = new Set();
+      const compactMedia = { get matches() { return compactMatches; }, addEventListener(_, listener) { compactListeners.add(listener); }, removeEventListener(_, listener) { compactListeners.delete(listener); } };
+      const failures = [];
+      const check = (condition, label) => { checks++; if (!condition) failures.push(label); };
+      const text = (key, values = {}) => key.split('.').reduce((value, part) => value?.[part], window.gagunLocales.en)?.replace(/\{(\w+)\}/g, (_, name) => values[name] ?? '') ?? key;
+      const click = selector => host.querySelector(selector).click();
+      const setPhysics = (name, value) => {
+        const input = host.querySelector(`[data-physics="${name}"]`);
+        input.value = value;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+      const setMode = mode => {
+        const url = new URL(window.location.href);
+        if (mode) url.searchParams.set('mode', mode);
+        else url.searchParams.delete('mode');
+        history.replaceState(null, '', url);
+      };
+      const page = () => host.querySelector('.or-page');
+      const tick = (milliseconds = 20) => { now += milliseconds; callback(now); };
+      const key = (code, { repeat = false, release = true } = {}) => {
+        page().focus();
+        page().dispatchEvent(new KeyboardEvent('keydown', { code, key: code === 'Space' ? ' ' : code, repeat, bubbles: true, cancelable: true }));
+        if (release) page().dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true }));
+      };
+      const releaseSpace = () => page().dispatchEvent(new KeyboardEvent('keyup', { code: 'Space', bubbles: true }));
+      const finishTurn = () => {
+        for (let index = 0; index < 250 && ['flying', 'growing', 'handoff'].includes(current.state.phase); index++) tick(50);
+        check(['aiming', 'round-over', 'match-over'].includes(current.state.phase), 'a shot completes');
+      };
+      const assertPlayers = label => {
+        for (const player of current.state.players) {
+          const row = host.querySelector(`[data-player="${player.id}"]`);
+          check(!row.hidden, `${label}: P${player.id + 1} is visible`);
+          check(row.classList.contains('is-out') === !player.alive, `${label}: elimination matches the rules`);
+          check(row.querySelectorAll('.or-score .is-won').length === player.wins, `${label}: displayed wins match the match`);
+          if (page().dataset.view === 'playing') check(row.classList.contains('is-active') === (player.alive && player.id === current.state.activeId), `${label}: active player matches the turn`);
+        }
+      };
+      game.createMatch = (count, options) => { current = originals.createMatch(count, options); return current; };
+      game.createPhysicsLab = (values, options) => { currentLab = originals.createPhysicsLab(values, options); return currentLab; };
+      window.matchMedia = query => query.includes('pointer: coarse') ? compactMedia : originals.matchMedia.call(window, query);
+      game.createRenderer = () => ({ resize() {}, draw() {} });
+      game.createAudio = () => ({ unlock() {}, play() {}, setMuted() {}, dispose() {} });
+      window.requestAnimationFrame = fn => { callback = fn; return 1; };
+      window.cancelAnimationFrame = () => { cancellations++; };
+      document.querySelector('#run').disabled = true;
+      try {
+        setMode(null);
+        for (const { count, compact } of [{ count: 2, compact: false }, { count: 3, compact: false }, { count: 4, compact: false }, { count: 2, compact: true }]) {
+          compactMatches = compact;
+          localStorage.setItem('gagun.orbital.players', compact ? '4' : '2');
+          for (const [name, control] of Object.entries(game.physicsControls)) localStorage.setItem(`gagun.orbital.${name}`, control.defaultValue);
+          localStorage.setItem('gagun.orbital.launchSpeed', '900');
+          localStorage.setItem('gagun.orbital.gravityTurnRate', '12');
+          localStorage.setItem('gagun.orbital.drag', '0.8');
+          localStorage.setItem('gagun.orbital.aimRangeDegrees', '80');
+          cleanup = window.gagunPageModules[0].render(host, { t: text });
+          if (compact) {
+            check(!host.querySelector('[data-count]'), 'mobile has no three-player or four-player choices');
+            key('Digit4');
+            check(current.state.playerCount === 2 && current.state.layout === 'mobile', 'mobile ignores four-player shortcuts');
+            check(localStorage.getItem('gagun.orbital.players') === '4', 'mobile preserves the desktop preference');
+          } else {
+            click(`[data-count="${count}"]`);
+            check(host.querySelector(`[data-count="${count}"]`).getAttribute('aria-pressed') === 'true', `${count} players selected`);
+          }
+          check(!host.querySelector('.or-turn-card'), 'the extra turn panel is removed');
+          check(host.querySelector('.or-lineup').nextElementSibling.matches('[data-action="fire"]'), 'Fire sits directly below Players');
+          check(!/A little gravity|Take turns\s*[-–—]\s*Share space|One key for everyone|Cannons aim automatically/i.test(host.textContent), 'removed copy stays absent');
+          check(host.querySelector('[data-fire-hint]').textContent === (compact ? 'Tap' : 'Space'), 'the fire hint matches the input method');
+          check(current.state.playerCount === count, 'selection changes the match roster');
+          check(current.state.orbs.length === 1 && current.state.orbs[0].hp === 3, 'the centre obstacle is present in the lobby');
+          check(host.querySelector('[data-orb-count]').textContent === '01', 'the orb counter includes the centre obstacle');
+          check(!host.querySelector('[data-physics], [data-action="settings"], .or-debug-panel'), 'regular play has no physics controls or settings button');
+          assertPlayers(`${count} players lobby`);
+          key('Space', { release: false });
+          check(page().dataset.view === 'countdown', 'Space starts the countdown');
+          for (let index = 0; index < 65; index++) tick(50);
+          check(page().dataset.view === 'playing' && current.state.phase === 'aiming', 'countdown starts a round');
+          check(current.state.shotCount === 0, 'the start key does not fire a shot');
+          check(current.state.physics.launchSpeed === 900, 'starting the match preserves the selected physics');
+          key('Space', { repeat: true, release: false });
+          check(current.state.shotCount === 0, 'a held start key does not fire');
+          releaseSpace();
+          if (compact) click('canvas');
+          else key('Space', { release: false });
+          check(current.state.phase === 'flying' && current.state.shotCount === 1, 'Space fires for the active player');
+          check(Math.abs(Math.hypot(current.state.shot.vx, current.state.shot.vy) - 900) < 1e-9, 'the fired shot uses the selected initial speed');
+          if (compact) { click('canvas'); check(current.state.shotCount === 1, 'extra arena taps cannot queue another shot'); }
+          key('Space', { repeat: true, release: false });
+          check(current.state.shotCount === 1, 'key repeat cannot fire twice');
+          releaseSpace();
+          key('Space');
+          check(current.state.shotCount === 1, 'a fresh press cannot interrupt a flying shot');
+          key('Escape');
+          check(page().dataset.view === 'paused', 'Escape pauses during flight');
+          const paused = JSON.stringify(current.state.shot);
+          const pausedAt = current.state.elapsed;
+          for (let index = 0; index < 5; index++) tick(50);
+          key('Space');
+          check(JSON.stringify(current.state.shot) === paused && current.state.elapsed === pausedAt, 'pause freezes physics and ignores Space');
+          click('[data-action="help"]');
+          check(host.querySelector('dialog').open, 'guide opens');
+          click('[data-action="close-help"]');
+          check(page().dataset.view === 'paused', 'closing the guide keeps the game paused');
+          key('Escape');
+          check(page().dataset.view === 'playing', 'Escape resumes');
+          window.dispatchEvent(new Event('blur'));
+          check(page().dataset.view === 'paused', 'losing focus pauses');
+          key('Escape');
+          document.body.classList.add('is-navigation-open');
+          await Promise.resolve();
+          check(page().dataset.view === 'paused', 'opening navigation pauses');
+          document.body.classList.remove('is-navigation-open');
+          await Promise.resolve();
+          check(page().dataset.view === 'paused', 'closing navigation needs explicit resume');
+          key('Escape');
+          finishTurn();
+          assertPlayers(`${count} players first handoff`);
+
+          const winnerId = count - 1;
+          for (let round = 1; round <= 3; round++) {
+            for (let turn = 0; turn < count * 2 && current.state.phase !== 'round-over' && current.state.phase !== 'match-over'; turn++) {
+              const active = current.state.players[current.state.activeId];
+              current.state.orbs = [];
+              if (compact) click('[data-action="fire"]');
+              else key('Space');
+              const shot = current.state.shot;
+              check(Boolean(shot), 'the shared key fires for each successive player');
+              if (active.id === winnerId) Object.assign(shot, { x: current.state.arena.width / 2, y: current.state.arena.height / 2, vx: 0, vy: 0, age: 0.4 });
+              else Object.assign(shot, { x: active.station.x + active.station.nx * 7, y: active.station.y + active.station.ny * 7, vx: -active.station.nx * 1000, vy: -active.station.ny * 1000 });
+              finishTurn();
+              assertPlayers(`${count} players round ${round}`);
+            }
+            check(page().dataset.view === 'result', 'a completed round shows results');
+            check(current.state.players[winnerId].wins === round, 'one point per round');
+            check(host.querySelector('.or-result-card h2').textContent === `P${winnerId + 1} wins!`, 'results name the winner');
+            check(current.state.phase === (round === 3 ? 'match-over' : 'round-over'), 'three wins finish the match');
+            const oldStation = current.state.players[0].side;
+            if (compact) click('[data-action="next"]');
+            else key('Space');
+            check(page().dataset.view === 'playing', 'Space advances from results');
+            check(current.state.orbs.length === 1 && current.state.orbs[0].hp === 3 && current.state.shotCount === 0, 'new rounds restore the centre obstacle');
+            check(current.state.players.every(player => player.alive), 'new rounds restore everyone');
+            if (round < 3) {
+              check(current.state.players[0].side === (compact ? oldStation : (oldStation + 1) % 4), 'stations follow the screen layout');
+              check(current.state.activeId === round % count, 'the starting player rotates');
+              check(current.state.players[winnerId].wins === round, 'round wins persist');
+            } else check(current.state.roundNumber === 1 && current.state.players.every(player => player.wins === 0), 'a rematch resets all scores');
+            assertPlayers(`${count} players next round before first frame`);
+          }
+          cleanup();
+          cleanup = null;
+          check(compactListeners.size === 0, 'leaving the game removes layout listeners');
+          const afterCleanup = current.state.shotCount;
+          key('Space');
+          check(current.state.shotCount === afterCleanup, 'leaving the page removes keyboard handlers');
+        }
+        compactMatches = false;
+        localStorage.setItem('gagun.orbital.players', '4');
+        cleanup = window.gagunPageModules[0].render(host, { t: text });
+        click('[data-action="start"]');
+        for (let index = 0; index < 65; index++) tick(50);
+        check(current.state.playerCount === 4 && page().dataset.view === 'playing', 'wide screens can start with four players');
+        compactMatches = true;
+        for (const listener of compactListeners) listener({ matches: true });
+        check(current.state.playerCount === 2 && current.state.layout === 'mobile' && page().dataset.view === 'lobby', 'narrowing switches to the two-player lobby');
+        click('[data-action="start"]');
+        for (let index = 0; index < 65; index++) tick(50);
+        const beforeResize = current;
+        window.dispatchEvent(new Event('resize'));
+        check(current === beforeResize && page().dataset.view === 'playing', 'resizing within mobile keeps the game');
+        compactMatches = false;
+        for (const listener of compactListeners) listener({ matches: false });
+        check(current.state.playerCount === 4 && current.state.layout === 'desktop', 'widening restores the desktop player count');
+        cleanup();
+        cleanup = null;
+        setMode('debug');
+        cleanup = window.gagunPageModules[0].render(host, { t: text });
+        check(Boolean(host.querySelector('.or-debug-panel')) && !host.querySelector('dialog, [data-action="settings"]'), 'debug mode shows the lab and persistent controls without a dialog');
+        check(currentLab.state.shots.length === 1 && currentLab.state.orbs.length === 3, 'the lab starts firing immediately through three orbs');
+        check(!new URL(host.querySelector('.or-debug-back').href).searchParams.has('mode'), 'Back to game exits debug mode');
+        const aim = (x, y, pointerType = 'mouse', type = 'pointerdown', buttons = 0) => {
+          const canvas = host.querySelector('canvas');
+          const bounds = canvas.getBoundingClientRect();
+          canvas.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, button: 0, buttons, pointerType, clientX: bounds.left + x * bounds.width / currentLab.state.arena.width, clientY: bounds.top + y * bounds.height / currentLab.state.arena.height }));
+        };
+        const range = host.querySelector('[data-physics="aimRangeDegrees"]');
+        check(range.min === '0' && range.max === '90' && range.step === '1', 'the angular-range slider spans 0–90 degrees');
+        setPhysics('aimRangeDegrees', 30);
+        aim(800, 400);
+        check(Math.abs(currentLab.state.aimAngle * 180 / Math.PI - 30) < 1e-8, 'a mouse click aims the cannon within its angular limit');
+        check(host.querySelector('[data-debug-angle]').textContent === 'Aim +30°', 'the actual cannon angle is displayed');
+        aim(200, 400, 'touch');
+        check(Math.abs(currentLab.state.aimAngle * 180 / Math.PI + 30) < 1e-8, 'a touch aims the cannon in the other direction');
+        aim(500, 300, 'mouse', 'pointermove', 1);
+        check(Math.abs(currentLab.state.aimAngle) < 1e-8, 'dragging with the mouse button held down updates aim');
+        aim(800, 400, 'mouse', 'pointermove');
+        check(Math.abs(currentLab.state.aimAngle) < 1e-8, 'hovering without a button preserves the chosen aim');
+        setPhysics('aimRangeDegrees', 0);
+        check(currentLab.state.aimAngle === 0 && host.querySelector('[data-physics-value="aimRangeDegrees"]').textContent === '±0°', 'a zero range locks the cannon straight ahead');
+        setPhysics('aimRangeDegrees', 90);
+        aim(800, currentLab.state.players[0].station.cannonY);
+        check(currentLab.state.launchBlocked && !host.querySelector('[data-debug-blocked]').hidden, 'a parallel direction shows why no shot can enter the field');
+        aim(500, 300);
+        check(!currentLab.state.launchBlocked && host.querySelector('[data-debug-blocked]').hidden && currentLab.state.shots.length === 1, 'aiming inside clears the message and resumes shots');
+        setPhysics('aimRangeDegrees', 85);
+        check(localStorage.getItem('gagun.orbital.aimRangeDegrees') === '85', 'the chosen angular range is saved');
+        for (const [name] of Object.entries(game.physicsControls)) {
+          const input = host.querySelector(`[data-physics="${name}"]`);
+          check(input.labels.length === 1 && Boolean(input.getAttribute('aria-describedby')), `${name}: debug slider has a label and help`);
+        }
+        setPhysics('gravityTurnRate', 0);
+        for (let index = 0; index < 32; index++) tick(50);
+        check(currentLab.state.shotCount >= 2, 'debug mode keeps firing automatically without input');
+        const beforeTuning = currentLab.state.shots[0];
+        setPhysics('launchSpeed', 900);
+        setPhysics('gravityTurnRate', 12);
+        setPhysics('drag', 0.8);
+        check(currentLab.state.elapsed === 0 && currentLab.state.shots.length === 1 && currentLab.state.shots[0] !== beforeTuning, 'tuning immediately restarts the repeatable shot');
+        check(currentLab.state.physics.launchSpeed === 900 && currentLab.state.physics.gravityTurnRate === 12 && currentLab.state.physics.drag === 0.8, 'sliders update the real lab physics');
+        check(host.querySelector('[data-physics-value="launchSpeed"]').textContent === '900 units/s' && host.querySelector('[data-physics-value="drag"]').textContent === '0.80 /s', 'debug readouts update during input');
+        for (let index = 0; index < 10; index++) tick(50);
+        check(currentLab.state.elapsed > 0, 'tuning continues simulation without closing a panel');
+        click('[data-action="debug-pause"]');
+        const pausedLabAt = currentLab.state.elapsed;
+        for (let index = 0; index < 10; index++) tick(50);
+        check(currentLab.state.elapsed === pausedLabAt, 'the debug pause button freezes the simulation');
+        click('[data-action="debug-pause"]');
+        for (let index = 0; index < 10; index++) tick(50);
+        check(currentLab.state.elapsed > pausedLabAt, 'the debug resume button restarts simulation');
+        click('[data-action="reset-physics"]');
+        for (const [name, control] of Object.entries(game.physicsControls)) check(currentLab.state.physics[name] === control.defaultValue && Number(localStorage.getItem(`gagun.orbital.${name}`)) === control.defaultValue, `${name}: defaults reset the lab and saved preference`);
+        check(currentLab.state.aimRangeDegrees === 80 && localStorage.getItem('gagun.orbital.aimRangeDegrees') === '80', 'Restore defaults resets the angular range');
+        setPhysics('launchSpeed', 900);
+        setPhysics('gravityTurnRate', 12);
+        setPhysics('drag', 0.8);
+        setPhysics('aimRangeDegrees', 85);
+        cleanup();
+        cleanup = null;
+        setMode('normal');
+        cleanup = window.gagunPageModules[0].render(host, { t: text });
+        check(current.state.physics.launchSpeed === 900 && current.state.physics.gravityTurnRate === 12 && current.state.physics.drag === 0.8, 'returning to Orbital restores the saved physics settings');
+        check(current.state.aimRangeDegrees === 85, 'regular play uses the saved angular range');
+        check(!host.querySelector('[data-physics], .or-debug-panel'), 'a mode other than debug has no lab controls');
+        cleanup();
+        cleanup = null;
+        check(compactListeners.size === 0, 'switching layouts leaves no listeners');
+        check(cancellations === 7, 'leaving each game or lab cancels its animation');
+      } catch (error) {
+        failures.push(error.stack);
+      } finally {
+        if (cleanup) cleanup();
+        Object.assign(game, { createMatch: originals.createMatch, createPhysicsLab: originals.createPhysicsLab, createRenderer: originals.createRenderer, createAudio: originals.createAudio });
+        window.requestAnimationFrame = originals.raf;
+        window.cancelAnimationFrame = originals.cancel;
+        window.matchMedia = originals.matchMedia;
+        history.replaceState(null, '', originalUrl);
+        for (const [name, value] of preferences) {
+          if (value === null) localStorage.removeItem(`gagun.orbital.${name}`);
+          else localStorage.setItem(`gagun.orbital.${name}`, value);
+        }
+        document.body.classList.remove('is-navigation-open');
+        document.querySelector('#result').textContent = `${failures.length ? 'FAIL' : 'PASS'}: ${checks - failures.length}/${checks} checks\n${failures.join('\n')}`;
+      }
+    });
+  </script>
+</body>
+</html>
