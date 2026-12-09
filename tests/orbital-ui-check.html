@@ -6,11 +6,11 @@
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/pages/orbital.css?v=6">
   <script src="/locales/en.js?v=18"></script>
-  <script src="/assets/orbital/engine.js?v=6"></script>
+  <script src="/assets/orbital/engine.js?v=7"></script>
   <script src="/assets/orbital/renderer.js?v=5"></script>
   <script src="/assets/orbital/audio.js?v=1"></script>
   <script src="/assets/orbital/debug.js?v=3"></script>
-  <script src="/pages/orbital.js?v=8"></script>
+  <script src="/pages/orbital.js?v=9"></script>
   <style>
     body { background: #0b1320; color: #e6f0f7; }
     #run { position: fixed; z-index: 10; right: 12px; top: 12px; padding: 8px 12px; }
@@ -27,7 +27,7 @@
       const host = document.querySelector('#host');
       const originals = { createMatch: game.createMatch, createPhysicsLab: game.createPhysicsLab, createRenderer: game.createRenderer, createAudio: game.createAudio, raf: window.requestAnimationFrame, cancel: window.cancelAnimationFrame, matchMedia: window.matchMedia };
       const originalUrl = window.location.href;
-      const preferences = ['players', 'muted', 'aimRangeDegrees', ...Object.keys(game.physicsControls)].map(key => [key, localStorage.getItem(`gagun.orbital.${key}`)]);
+      const preferences = ['players', 'muted', 'aimRangeDegrees', 'tuningDefaults', ...Object.keys(game.physicsControls)].map(key => [key, localStorage.getItem(`gagun.orbital.${key}`)]);
       let current;
       let currentLab;
       let callback;
@@ -84,6 +84,19 @@
       document.querySelector('#run').disabled = true;
       try {
         setMode(null);
+        localStorage.setItem('gagun.orbital.players', '3');
+        localStorage.setItem('gagun.orbital.muted', 'true');
+        localStorage.setItem('gagun.orbital.launchSpeed', '730');
+        localStorage.setItem('gagun.orbital.gravityTurnRate', '19.5');
+        localStorage.setItem('gagun.orbital.drag', '1.72');
+        localStorage.setItem('gagun.orbital.aimRangeDegrees', '80');
+        localStorage.setItem('gagun.orbital.tuningDefaults', 'previous defaults');
+        cleanup = window.gagunPageModules[0].render(host, { t: text });
+        check(current.state.physics.launchSpeed === 900 && current.state.physics.gravityTurnRate === 6 && current.state.physics.drag === 0.9 && current.state.aimRangeDegrees === 83, 'new defaults replace older saved tuning on the next visit');
+        check(current.state.playerCount === 3 && localStorage.getItem('gagun.orbital.players') === '3', 'updating defaults preserves the player preference');
+        check(host.querySelector('[data-action="sound"]').getAttribute('aria-pressed') === 'false' && localStorage.getItem('gagun.orbital.muted') === 'true', 'updating defaults preserves the sound preference');
+        cleanup();
+        cleanup = null;
         for (const { count, compact } of [{ count: 2, compact: false }, { count: 3, compact: false }, { count: 4, compact: false }, { count: 2, compact: true }]) {
           compactMatches = compact;
           localStorage.setItem('gagun.orbital.players', compact ? '4' : '2');
@@ -93,6 +106,7 @@
           localStorage.setItem('gagun.orbital.drag', '0.8');
           localStorage.setItem('gagun.orbital.aimRangeDegrees', '80');
           cleanup = window.gagunPageModules[0].render(host, { t: text });
+          check(current.state.physics.gravityTurnRate === 12 && current.state.physics.drag === 0.8 && current.state.aimRangeDegrees === 80, 'later visits preserve subsequent custom tuning');
           if (compact) {
             check(!host.querySelector('[data-count]'), 'mobile has no three-player or four-player choices');
             key('Digit4');
@@ -269,7 +283,7 @@
         check(currentLab.state.elapsed > pausedLabAt, 'the debug resume button restarts simulation');
         click('[data-action="reset-physics"]');
         for (const [name, control] of Object.entries(game.physicsControls)) check(currentLab.state.physics[name] === control.defaultValue && Number(localStorage.getItem(`gagun.orbital.${name}`)) === control.defaultValue, `${name}: defaults reset the lab and saved preference`);
-        check(currentLab.state.aimRangeDegrees === 80 && localStorage.getItem('gagun.orbital.aimRangeDegrees') === '80', 'Restore defaults resets the angular range');
+        check(currentLab.state.aimRangeDegrees === 83 && localStorage.getItem('gagun.orbital.aimRangeDegrees') === '83', 'Restore defaults resets the angular range');
         setPhysics('launchSpeed', 900);
         setPhysics('gravityTurnRate', 12);
         setPhysics('drag', 0.8);
@@ -284,7 +298,7 @@
         cleanup();
         cleanup = null;
         check(compactListeners.size === 0, 'switching layouts leaves no listeners');
-        check(cancellations === 7, 'leaving each game or lab cancels its animation');
+        check(cancellations === 8, 'leaving each game or lab cancels its animation');
       } catch (error) {
         failures.push(error.stack);
       } finally {

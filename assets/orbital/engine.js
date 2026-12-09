@@ -16,10 +16,10 @@
     step: 1 / 120, shotRadius: 6,
     cannonSetback: 34, cannonRadius: 18, barrelLength: 28, barrelHalfWidth: 4,
     centreRadius: 22,
-    launchSpeed: 730, drag: 0.62, restitution: 0.86,
-    gravityTurnRate: 8, gravitySoftening: 32, maxTurnRate: 3,
+    launchSpeed: 900, drag: 0.9, restitution: 0.86,
+    gravityTurnRate: 6, gravitySoftening: 32, maxTurnRate: 3,
     stopSpeed: 26, maxFlight: 7, growthSpeed: 290,
-    aimSpeed: 1.18, aimRange: 80 * Math.PI / 180, handoffDuration: 0.85,
+    aimSpeed: 1.18, aimRange: 83 * Math.PI / 180, handoffDuration: 0.85,
     targetWins: 3,
   });
   const physicsControls = Object.freeze({
@@ -27,7 +27,7 @@
     gravityTurnRate: Object.freeze({ min: 0, max: 24, step: 0.5, precision: 1, defaultValue: rules.gravityTurnRate }),
     drag: Object.freeze({ min: 0, max: 2, step: 0.02, precision: 2, defaultValue: rules.drag }),
   });
-  const aimRangeControl = Object.freeze({ min: 0, max: 90, step: 1, precision: 0, defaultValue: 80 });
+  const aimRangeControl = Object.freeze({ min: 0, max: 90, step: 1, precision: 0, defaultValue: Math.round(rules.aimRange * 180 / Math.PI) });
 
   function normalizeAimRange(value) {
     return typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.min(90, value)) : aimRangeControl.defaultValue;

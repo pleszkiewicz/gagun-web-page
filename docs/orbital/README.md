@@ -6,7 +6,7 @@ Orbit.al is a local Gravity game at `/orbital` in Games. Its wordmark is **ORBIT
 
 On a wide screen, choose **2**, **3**, or **4** players using the buttons or number keys. On a phone, the game selects two players. Space or **Start match** starts a three-second countdown. Starting the match does not fire a shot, even if Space stays held down.
 
-During a turn, the active cannon sweeps automatically within the saved angular range, with ±80° as the default. The debug lab can adjust this limit from 0° to 90° per side. A fresh press of Space fires for that player. The **Fire** button sits directly below **Players** and performs the same action. On a phone, tapping the arena also fires. Holding Space never repeats a shot, and presses or taps during flight, growth, or handoff are discarded. The active player's row and cannon identify whose turn it is.
+During a turn, the active cannon sweeps automatically within the saved angular range, with ±83° as the default. The debug lab can adjust this limit from 0° to 90° per side. A fresh press of Space fires for that player. The **Fire** button sits directly below **Players** and performs the same action. On a phone, tapping the arena also fires. Holding Space never repeats a shot, and presses or taps during flight, growth, or handoff are discarded. The active player's row and cannon identify whose turn it is.
 
 Every round begins with a neutral orb at the centre, with radius 22 and three hit points. It intercepts a direct opening shot toward the opposite cannon. New rounds and rematches restore it.
 
@@ -36,10 +36,10 @@ The four sliders stay visible beside the arena, or below it on narrow screens. C
 
 | Setting | Range | Default | Effect |
 | --- | --- | --- | --- |
-| Initial speed | 200–1400 units/s | 730 | Sets the shot's launch speed. |
-| Orb attraction | 0–24 | 8 | Scales bending toward all orbs. Zero disables attraction. |
-| Drag | 0–2 per second | 0.62 | Slows the shot exponentially. Zero disables drag, but impacts still reduce speed. |
-| Angular range | 0–90° per side | 80° | Limits mouse/touch aiming in the lab and automatic cannon sweeping in regular matches. Zero locks the cannon straight ahead. |
+| Initial speed | 200–1400 units/s | 900 | Sets the shot's launch speed. |
+| Orb attraction | 0–24 | 6.0 | Scales bending toward all orbs. Zero disables attraction. |
+| Drag | 0–2 per second | 0.9 | Slows the shot exponentially. Zero disables drag, but impacts still reduce speed. |
+| Angular range | 0–90° per side | 83° | Limits mouse/touch aiming in the lab and automatic cannon sweeping in regular matches. Zero locks the cannon straight ahead. |
 
 The attraction slider preserves the radius-squared dependence. At equal centre distance and shot speed, doubling an orb's radius quadruples its contribution before the combined turn limit. Shots still settle after at most seven seconds, including with zero drag. Saved coefficients also apply to regular matches when opening the game.
 
@@ -48,6 +48,8 @@ The attraction slider preserves the radius-squared dependence. At equal centre d
 Escape and the pause button pause or resume the game. Opening the guide or navigation, switching tabs, or losing window focus pauses active play. Closing the guide or navigation requires an explicit resume. Leaving during the initial countdown cancels it and returns to the start screen.
 
 Sound, player count, flight settings, and angular range are saved locally when storage is available. The mouse/touch aiming direction is local to the debug session. Short sound effects use browser audio synthesis after user interaction. There are no external audio or artwork requests. Reduced-motion preferences disable decorative particles, grid distortion, and interface transitions.
+
+When the bundled tuning defaults change, the four saved tuning values reset once on the next visit. Sound and player preferences stay unchanged. Subsequent debug adjustments are saved normally until the bundled defaults change again.
 
 ## Implementation
 
@@ -67,7 +69,7 @@ Physics uses a fixed 1/120-second step, swept collision detection, softened attr
 
 ## Verification
 
-Run `node --test tests/orbital.test.cjs` for lab physics matching the game, aimed repeat shots, 0–90° angular limits, safe rejection of directions outside the field, fixed debug obstacles, bounded shots and trails, immediate coefficient changes, zero attraction and drag, settings retained during flight and round resets, the default ±80° sweep, escape shots beside large orbs, the centre obstacle, protected cannons, force-field collisions and growth, radius-dependent bending, unchanged speed under attraction, shared-fire behaviour, line eliminations, refresh-rate independence, complete matches, and route registration.
+Run `node --test tests/orbital.test.cjs` for lab physics matching the game, aimed repeat shots, 0–90° angular limits, safe rejection of directions outside the field, fixed debug obstacles, bounded shots and trails, immediate coefficient changes, zero attraction and drag, settings retained during flight and round resets, the default ±83° sweep, escape shots beside large orbs, the centre obstacle, protected cannons, force-field collisions and growth, radius-dependent bending, unchanged speed under attraction, shared-fire behaviour, line eliminations, refresh-rate independence, complete matches, and route registration.
 
 Serve the repository over HTTP and open `tests/orbital-ui-check.html`. **Run UI regression check** exercises the real controller and engine with a controlled clock. It checks the debug URL flag, mouse and touch aiming, dragging, angular limits and angle readouts, blocked-direction feedback, persistent sliders, automatic shots, immediate restarts, defaults, saved coefficients and angular range used by regular matches, manual lab pause and resume, all desktop player counts, the two-player touch layout, shared Space input, arena taps, held-key rejection, guide, focus loss, navigation, turn changes, three-round victories, rematches, score updates, layout changes, saved desktop preferences, and cleanup. The drawing and audio are replaced during this check; visual checks use the actual game page.
 

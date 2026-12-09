@@ -7,6 +7,17 @@ function renderOrbital(container, { t }) {
   const saveSetting = (key, value) => {
     try { localStorage.setItem(`gagun.orbital.${key}`, String(value)); } catch (_) { /* Preferences are optional. */ }
   };
+  const tuningDefaults = {
+    ...Object.fromEntries(Object.entries(game.physicsControls).map(([key, control]) => [key, control.defaultValue])),
+    aimRangeDegrees: game.aimRangeControl.defaultValue,
+  };
+  try {
+    const signature = JSON.stringify(tuningDefaults);
+    if (localStorage.getItem("gagun.orbital.tuningDefaults") !== signature) {
+      for (const key of Object.keys(tuningDefaults)) localStorage.removeItem(`gagun.orbital.${key}`);
+      localStorage.setItem("gagun.orbital.tuningDefaults", signature);
+    }
+  } catch (_) { /* Preferences are optional. */ }
   if (new URLSearchParams(window.location.search).get("mode") === "debug") return game.renderDebug(container, { text, readSetting, saveSetting });
   const compactQuery = window.matchMedia("(max-width: 767px), (hover: none), (pointer: coarse)");
   let compact = compactQuery.matches;

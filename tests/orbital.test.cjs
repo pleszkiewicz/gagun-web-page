@@ -30,14 +30,15 @@ function finishTurn(match) {
   assert.ok(["aiming", "round-over", "match-over"].includes(match.state.phase), "every shot must finish");
 }
 
-test("physics settings use the original defaults and keep invalid preferences within their ranges", () => {
+test("physics settings use the chosen defaults and keep invalid preferences within their ranges", () => {
   const defaults = game.createMatch().state.physics;
-  assert.deepEqual({ ...defaults }, { launchSpeed: 730, gravityTurnRate: 8, drag: 0.62 });
+  assert.deepEqual({ ...defaults }, { launchSpeed: 900, gravityTurnRate: 6, drag: 0.9 });
   const match = game.createMatch(2, { physics: { launchSpeed: -1, gravityTurnRate: 100, drag: NaN } });
-  assert.deepEqual({ ...match.state.physics }, { launchSpeed: 200, gravityTurnRate: 24, drag: 0.62 });
+  assert.deepEqual({ ...match.state.physics }, { launchSpeed: 200, gravityTurnRate: 24, drag: 0.9 });
   match.setPhysics({ launchSpeed: Infinity, gravityTurnRate: "12", drag: -1 });
-  assert.deepEqual({ ...match.state.physics }, { launchSpeed: 730, gravityTurnRate: 8, drag: 0 });
-  assert.deepEqual({ ...defaults }, { launchSpeed: 730, gravityTurnRate: 8, drag: 0.62 }, "other matches keep their settings");
+  assert.deepEqual({ ...match.state.physics }, { launchSpeed: 900, gravityTurnRate: 6, drag: 0 });
+  assert.deepEqual({ ...defaults }, { launchSpeed: 900, gravityTurnRate: 6, drag: 0.9 }, "other matches keep their settings");
+  assert.equal(game.createMatch().state.aimRangeDegrees, 83);
 });
 
 test("the debug lab uses the game's actual projectile physics", () => {
@@ -76,7 +77,7 @@ test("changing a debug coefficient immediately restarts shots with the new setti
   assert.equal(lab.state.trails.length, 1);
   assert.notEqual(lab.state.shots[0], previousShot);
   assert.equal(Math.hypot(lab.state.shots[0].vx, lab.state.shots[0].vy), 1100);
-  assert.deepEqual({ ...lab.state.physics }, { launchSpeed: 1100, gravityTurnRate: 0, drag: 0.62 });
+  assert.deepEqual({ ...lab.state.physics }, { launchSpeed: 1100, gravityTurnRate: 0, drag: 0.9 });
   lab.setPhysics({ drag: 2 });
   assert.deepEqual({ ...lab.state.physics }, { launchSpeed: 1100, gravityTurnRate: 0, drag: 2 });
   assert.equal(lab.state.shots[0].physics.drag, 2);
@@ -141,7 +142,7 @@ test("regular aiming uses the configured 0–90 degree range and preserves it ac
     assert.equal(match.state.aimRangeDegrees, limit);
   }
   const match = game.createMatch(2, { aimRangeDegrees: NaN });
-  assert.equal(match.state.aimRangeDegrees, 80);
+  assert.equal(match.state.aimRangeDegrees, 83);
   match.setAimRange(100);
   assert.equal(match.state.aimRangeDegrees, 90);
   match.setAimRange(-10);
@@ -166,7 +167,7 @@ test("near-parallel launch directions never spawn outside the field or eliminate
 });
 
 test("the initial speed setting controls the actual shot velocity at every firing angle", () => {
-  for (const launchSpeed of [200, 730, 1400]) for (const aimAngle of [-game.rules.aimRange, 0, game.rules.aimRange]) {
+  for (const launchSpeed of [200, 900, 1400]) for (const aimAngle of [-game.rules.aimRange, 0, game.rules.aimRange]) {
     const match = game.createMatch(2, { physics: { launchSpeed } });
     match.state.orbs = [];
     match.state.aimAngle = aimAngle;
@@ -189,7 +190,7 @@ test("the attraction setting changes bending without changing speed and zero dis
 });
 
 test("drag settings control exponential slowing and zero preserves speed between impacts", () => {
-  for (const drag of [0, 0.62, 2]) {
+  for (const drag of [0, 0.9, 2]) {
     const match = game.createMatch(2, { physics: { drag } });
     match.state.orbs = [];
     const shot = launch(match, { x: 500, y: 550, vx: 0, vy: -600 });
@@ -220,7 +221,7 @@ test("settings changed during flight apply to the next shot and survive round re
   assert.deepEqual({ ...updated.state.physics }, { launchSpeed: 1100, gravityTurnRate: 0, drag: 0 });
 });
 
-test("the automatic sweep reaches both ends of the 80-degree firing range", () => {
+test("the automatic sweep reaches both ends of the 83-degree firing range", () => {
   const match = game.createMatch();
   let minimum = 0;
   let maximum = 0;
@@ -229,14 +230,15 @@ test("the automatic sweep reaches both ends of the 80-degree firing range", () =
     const angle = match.state.aimAngle * 180 / Math.PI;
     minimum = Math.min(minimum, angle);
     maximum = Math.max(maximum, angle);
-    assert.ok(angle >= -80 && angle <= 80);
+    assert.ok(angle >= -83 && angle <= 83);
   }
-  assert.ok(minimum < -79.99 && maximum > 79.99);
+  assert.ok(minimum < -82.99 && maximum > 82.99);
 });
 
 test("80-degree shots escape a large orb that blocks the previous range, from every station and layout", () => {
+  const escapeAngle = 80 * Math.PI / 180;
   for (const layout of ["desktop", "mobile"]) for (let id = 0; id < (layout === "mobile" ? 2 : 4); id++) {
-    for (const aim of [0, -1.08, 1.08, -game.rules.aimRange, game.rules.aimRange]) {
+    for (const aim of [0, -1.08, 1.08, -escapeAngle, escapeAngle]) {
       const match = game.createMatch(layout === "mobile" ? 2 : 4, { layout });
       const player = match.state.players[id];
       const base = player.station;
@@ -244,7 +246,7 @@ test("80-degree shots escape a large orb that blocks the previous range, from ev
       match.state.orbs = [orb(base.x + base.nx * 220, base.y + base.ny * 220, 220)];
       match.state.aimAngle = aim;
       match.fire();
-      const canEscape = Math.abs(aim) === game.rules.aimRange;
+      const canEscape = Math.abs(aim) === escapeAngle;
       if (aim === 0) assert.equal(player.alive, false, "the direct launch is blocked");
       else {
         const { shot, arena: { field } } = match.state;
@@ -321,7 +323,7 @@ test("an orb beside an enemy field leaves an angled escape shot for that player"
   launch(match, { x: enemy.station.x - 110, y: enemy.station.y, vx: 0, vy: 0, age: 0.4 });
   finishTurn(match);
   match.state.activeId = enemy.id;
-  match.state.aimAngle = game.rules.aimRange;
+  match.state.aimAngle = 80 * Math.PI / 180;
   assert.equal(match.fire(), true);
   assert.equal(enemy.alive, true, "the enemy cannon must not be engulfed by one expanding orb");
   assert.ok(match.state.shot, "the enemy must still be able to shoot at an open angle");
@@ -637,6 +639,10 @@ test("desktop and mobile matches finish with finite, non-overlapping orbs", () =
     for (let shot = 0; shot < 400 && match.state.phase !== "match-over"; shot++) {
       if (match.state.phase === "round-over") match.nextRound();
       match.state.aimAngle = (random() * 2 - 1) * game.rules.aimRange;
+      if (!game.getLaunch(match.state.players[match.state.activeId], match.state.aimAngle, match.state.arena)) {
+        assert.equal(match.fire(), false, "directions outside the field wait for a valid angle");
+        continue;
+      }
       assert.equal(match.fire(), true);
       finishTurn(match);
       for (const current of match.state.orbs) {
