@@ -15,6 +15,7 @@ HTML web page created by Gagun
 - `pages/bomberman.js` registers `/bomberman`, a local 2–4 player arena game with keyboard registration, three visual styles, replaceable SVG artwork and WAV sound effects. See the [game design, controls and asset guide](docs/bomberman/README.md).
 - `pages/orbital.js` registers `/orbital`, a local Gravity game for 2–4 players on wide screens and two players on phones, with shared Space or touch controls, automatic aiming, and matches to three round wins. See the [rules and implementation guide](docs/orbital/README.md).
 - `pages/traffic-simulator.js` registers `/traffic-simulator`, a buildless Ełk traffic pilot with all 16 saved MZK lines, visibility controls, directed-road car routing, pedestrian/bicycle/scooter travel, mapped cycling infrastructure and searchable multi-street road closures. Its map supports drag, wheel/pinch zoom and keyboard navigation.
+- `pages/relationship-simulator.js` registers `/relationship-simulator`, an editable spring map with six fictional examples, a default family 2+3 history, scheduled arrivals, selected animated connections, bounded repulsion, repeatable playback, and full-history JSON import/export. See the [controls, model and file format](docs/relationships/README.md).
 
 To add another page, create a new file in `pages/`, push a page module into `window.gagunPageModules`, add its translation keys to the locale files, and include the new script in `index.html` before `app.js`.
 
