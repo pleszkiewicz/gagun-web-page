@@ -111,7 +111,8 @@
     }
     function render(snapshot, nextSelection) {
       last = snapshot; selection = nextSelection;
-      const nextSignature = JSON.stringify([snapshot.people.map(p => [p.id, p.name, p.role, p.group]), snapshot.relations.map(r => [r.id, r.source, r.target, r.kind])]);
+      svg.classList.toggle("rs-hide-names", selection.showNames === false);
+      const nextSignature = JSON.stringify([snapshot.people.map(p => [p.id, p.name, p.role, p.group]), snapshot.relations.map(r => [r.id, r.source, r.target])]);
       if (signature !== nextSignature) { signature = nextSignature; build(snapshot); }
       const people = visiblePeople(), ids = new Set(people.map(person => person.id));
       const nextVisible = JSON.stringify([...ids]);
@@ -139,18 +140,21 @@
         const shown = relation.active && ids.has(relation.source) && ids.has(relation.target);
         group.style.display = shown ? "" : "none";
         if (!shown) continue;
-        const path = coil(positions.get(relation.source), positions.get(relation.target), relation.kind === "neutral", radius);
+        const strength = relation.effectiveStrength, magnitude = Math.abs(strength);
+        const kind = strength < 0 ? "repulsion" : strength > 0 ? "bond" : "neutral";
+        const path = coil(positions.get(relation.source), positions.get(relation.target), kind === "neutral", radius);
         attribute(visible, "d", path); attribute(hit, "d", path);
-        visible.style.strokeWidth = relation.kind === "neutral" ? 1.4 : 1 + relation.effectiveStrength / 100 * 2.8;
-        visible.style.opacity = relation.kind === "neutral" ? 0.6 : 0.2 + relation.effectiveStrength / 100 * 0.8;
+        visible.style.strokeWidth = kind === "neutral" ? 1.4 : 1 + magnitude / 100 * 2.8;
+        visible.style.opacity = kind === "neutral" ? 0.6 : 0.2 + magnitude / 100 * 0.8;
         group.classList.toggle("is-selected", selection.tab === "relation" ? relation.id === selection.relation : [relation.source, relation.target].includes(selection.person));
-        group.classList.toggle("is-neutral", relation.kind === "neutral"); group.classList.toggle("is-animated", Boolean(relation.animation?.enabled));
-        group.classList.toggle("is-repulsion", relation.kind === "repulsion");
+        group.classList.toggle("is-neutral", kind === "neutral"); group.classList.toggle("is-animated", relation.animation.enabled);
+        group.classList.toggle("is-repulsion", kind === "repulsion");
         const a = snapshot.people.find(p => p.id === relation.source), b = snapshot.people.find(p => p.id === relation.target);
-        const label = `${a.name} ↔ ${b.name} · ${tr(relation.kind)}${relation.kind === "neutral" ? "" : ` · ${relation.effectiveStrength.toFixed(0)}/100`}`;
+        const value = Number(strength.toFixed(1));
+        const label = `${a.name} ↔ ${b.name} · ${tr(kind)} · ${value > 0 ? "+" : ""}${value}/100`;
         attribute(hit, "aria-label", label); title.textContent = label;
       }
-      placeNames(positions, radius);
+      if (selection.showNames !== false) placeNames(positions, radius);
       return moving;
     }
     function release() {

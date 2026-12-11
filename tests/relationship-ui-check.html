@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Relationship UI checks</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/pages/relationship-simulator.css?v=4">
+  <script src="/locales/en.js?v=25"></script>
+  <script src="/assets/relationship/engine.js?v=4"></script>
+  <script src="/assets/relationship/scenarios.js?v=5"></script>
+  <script src="/assets/relationship/map.js?v=5"></script>
+  <script src="/pages/relationship-simulator.js?v=7"></script>
+  <style>#result { white-space: pre-wrap; padding: 1rem; } #run { margin: 1rem; }</style>
+</head>
+<body>
+  <button id="run">Run relationship UI checks</button>
+  <pre id="result">Ready</pre>
+  <main id="host"></main>
+  <script>
+    document.querySelector('#run').addEventListener('click', async () => {
+      const host = document.querySelector('#host'), failures = [];
+      const originalFrame = window.requestAnimationFrame, originalCancel = window.cancelAnimationFrame;
+      let callback, cleanup, checks = 0, timestamp = 1000;
+      document.querySelector('#run').disabled = true;
+      window.requestAnimationFrame = fn => { callback = fn; return 1; };
+      window.cancelAnimationFrame = () => {};
+      const t = (key, values = {}) => key.split('.').reduce((value, part) => value?.[part], window.gagunLocales.en)?.replace(/\{(\w+)\}/g, (_, name) => values[name] ?? '') ?? key;
+      const ui = name => host.querySelector(`[data-rs="${name}"]`);
+      const check = (condition, label) => { checks++; if (!condition) failures.push(label); };
+      const tick = () => callback(timestamp += 20);
+      const input = (name, value) => { ui(name).value = value; ui(name).dispatchEvent(new Event('input', { bubbles: true })); };
+      const select = (name, value) => {
+        const input = ui(name);
+        // Native selects do not emit a change when the same option is chosen again.
+        if (input.value === value) return;
+        input.value = value; input.dispatchEvent(new Event('change', { bubbles: true }));
+      };
+      try {
+        cleanup = window.gagunPageModules.find(page => page.id === 'relationship-simulator').render(host, { t });
+        tick();
+        select('scenario', 'parents-apart');
+        ui('personTab').click(); ui('removePerson').click();
+        check(ui('personList').options.length === 3, 'deleting a person updates the group');
+        check(ui('scenario').value === '', 'an edited example is marked as a local history');
+        select('scenario', 'parents-apart'); tick();
+        check(ui('personList').options.length === 4, 'reselecting the original example restores the removed person');
+        check(ui('networkTitle').textContent === 'Family 2 + 2 · distant parents', 'the map shows the reloaded example');
+        ui('showNames').click(); tick();
+        check(getComputedStyle(host.querySelector('.rs-node-name')).display === 'none', 'long names can be hidden');
+        check(getComputedStyle(host.querySelector('.rs-node-initials')).display !== 'none', 'initials stay visible');
+        check(Boolean(host.querySelector('.rs-node').getAttribute('aria-label')), 'people keep accessible full names');
+        for (const { id } of window.gagunRelationshipScenarios.list) {
+          select('scenario', id); tick();
+          const count = ui('personList').options.length;
+          ui('personTab').click();
+          for (let i = 1; i < count; i++) ui('removePerson').click();
+          check(ui('personList').options.length === 1, `${id}: deleting down to one person works`);
+          select('scenario', id); tick();
+          check(ui('personList').options.length === count, `${id}: the full group can be restored`);
+          check(!ui('showNames').checked && ui('map').classList.contains('rs-hide-names'), `${id}: the label preference survives switching`);
+        }
+        ui('focus').click(); select('scenario', 'parents-apart'); tick();
+        check(!ui('focus').checked, 'switching examples clears the previous person filter');
+        ui('showNames').click(); tick();
+        check(getComputedStyle(host.querySelector('.rs-node-name')).display !== 'none', 'long names can be shown again');
+        ui('relationTab').click();
+        const parents = () => host.querySelector('[data-relation="parents"]');
+        check(!ui('kind'), 'connection type uses the strength sign without a separate selector');
+        check(ui('strength').min === '-100' && ui('strength').max === '100', 'manual strength supports the full signed scale');
+        check(ui('points').rows[0].querySelector('[data-param="strength"]').min === '-100', 'change points support negative strengths');
+        input('time', 6); tick();
+        check(parents().classList.contains('is-neutral') && ui('effective').textContent.includes('strength 0'), 'crossing zero displays a neutral connection');
+        ui('addPoint').click();
+        check(ui('points').lastElementChild.querySelector('[data-param="strength"]').value === '0', 'a point added at zero keeps zero rather than the base strength');
+        ui('points').lastElementChild.querySelector('button').click();
+        input('time', 12); tick();
+        check(parents().classList.contains('is-repulsion') && ui('effective').textContent.includes('-95'), 'negative animated strength changes the map and current value');
+        check(Number(parents().querySelector('.rs-coil').style.strokeWidth) > 3, 'strong negative connections stay visibly strong');
+        ui('personTab').click();
+        for (const [time, text] of [[0, '+96 · Bond'], [6, '0 · Neutral'], [12, '-95 · Repulsion']]) {
+          input('time', time); tick();
+          check(ui('personConnections').querySelector('[data-connection="parents"]').textContent.includes(text), `the person's connection list follows the sign at step ${time}`);
+        }
+        ui('relationTab').click();
+        select('changeMode', 'static');
+        for (const [strength, style, text] of [[-60, 'is-repulsion', 'Repulsion'], [0, 'is-neutral', 'Neutral'], [75, null, 'Bond']]) {
+          input('strength', strength); ui('relationForm').requestSubmit(); tick();
+          check(ui('effective').textContent.includes(text), `manual strength ${strength} selects the expected force`);
+          check(style ? parents().classList.contains(style) : !parents().classList.contains('is-repulsion') && !parents().classList.contains('is-neutral'), `manual strength ${strength} changes the line style`);
+        }
+        select('changeMode', 'animated'); ui('relationForm').requestSubmit(); tick();
+        check(ui('effective').textContent.includes('-95'), 're-enabling the track restores its saved negative values');
+        let exported;
+        const originalUrl = URL.createObjectURL;
+        try { URL.createObjectURL = blob => { exported = blob; return originalUrl.call(URL, blob); }; ui('export').click(); }
+        finally { URL.createObjectURL = originalUrl; }
+        const saved = JSON.parse(await exported.text());
+        check(saved.version === 3 && !('kind' in saved.relations[0]), 'exports store signed strengths without a connection type');
+        check(saved.relations[0].animation.keyframes.at(-1).strength === -95, 'exports include negative change points');
+        select('scenario', 'classroom'); tick();
+        const imported = new Promise((resolve, reject) => {
+          const observer = new MutationObserver(() => {
+            if (ui('status').textContent === t('pages.relationships.imported')) { clearTimeout(timer); observer.disconnect(); resolve(); }
+          });
+          const timer = setTimeout(() => { observer.disconnect(); reject(new Error('History import did not finish')); }, 2000);
+          observer.observe(ui('status'), { childList: true });
+        });
+        const transfer = new DataTransfer(); transfer.items.add(new File([JSON.stringify(saved)], 'fictional-history.json', { type: 'application/json' }));
+        ui('file').files = transfer.files; ui('file').dispatchEvent(new Event('change', { bubbles: true }));
+        await imported; tick();
+        check(ui('personList').options.length === 4 && ui('time').value === '0', 'import restores the full history and starts at zero');
+        input('time', 12); tick();
+        check(parents().classList.contains('is-repulsion') && ui('effective').textContent.includes('-95'), 'import restores animation across zero');
+      } catch (error) { failures.push(error.stack); }
+      finally {
+        cleanup?.(); window.requestAnimationFrame = originalFrame; window.cancelAnimationFrame = originalCancel;
+        document.querySelector('#result').textContent = `${failures.length ? 'FAIL' : 'PASS'} · ${checks} checks\n${failures.join('\n')}`;
+        document.querySelector('#run').disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

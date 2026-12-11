@@ -27,8 +27,9 @@
     if (!Array.isArray(value) || value.length > max) fail(path, `expected a list with at most ${max} entries`);
     return value;
   }
-  function parameters(value, path) {
-    return { strength: number(value.strength, `${path}.strength`, 0, 100), distance: number(value.distance, `${path}.distance`, 70, 600) };
+  function parameters(value, path, legacy = false, polarity = 1) {
+    return { strength: number(value.strength, `${path}.strength`, legacy ? 0 : -100, 100) * polarity,
+      distance: number(value.distance, `${path}.distance`, 70, 600) };
   }
 
   function migrateLegacy(input) {
@@ -63,7 +64,8 @@
   function validateScenario(input) {
     record(input, "history");
     if (input.version === 1) input = migrateLegacy(input);
-    if (input.version !== 2) fail("version", "supported history versions are 1 and 2");
+    if (![2, 3].includes(input.version)) fail("version", "supported history versions are 1, 2 and 3");
+    const legacy = input.version === 2;
     record(input.timeline, "timeline");
     const duration = number(input.timeline.duration, "timeline.duration", 1, limits.time);
     if (!units.includes(input.timeline.unit)) fail("timeline.unit", `choose ${units.join(", ")}`);
@@ -95,11 +97,12 @@
       const pair = JSON.stringify([item.source, item.target].sort());
       if (pairs.has(pair)) fail(path, "this pair already has a connection; edit it from the menu");
       pairs.add(pair);
-      const result = { id, source: item.source, target: item.target, kind: item.kind,
+      const result = { id, source: item.source, target: item.target,
         startsAt: number(item.startsAt, `${path}.startsAt`, 0, duration) };
-      if (item.kind === "neutral") return result;
-      if (!["bond", "repulsion"].includes(item.kind)) fail(`${path}.kind`, "choose bond, repulsion or neutral");
-      Object.assign(result, parameters(item, path));
+      if (legacy && !["neutral", "bond", "repulsion"].includes(item.kind)) fail(`${path}.kind`, "choose bond, repulsion or neutral");
+      if (legacy && item.kind === "neutral") return { ...result, strength: 0, distance: 140, animation: { enabled: false, keyframes: [] } };
+      const polarity = legacy && item.kind === "repulsion" ? -1 : 1;
+      Object.assign(result, parameters(item, path, legacy, polarity));
       record(item.animation, `${path}.animation`);
       if (typeof item.animation.enabled !== "boolean") fail(`${path}.animation.enabled`, "expected true or false");
       const times = new Set();
@@ -109,7 +112,7 @@
         const time = number(point.time, `${pointPath}.time`, 0, duration);
         if (times.has(time)) fail(pointPath, "use a different time for each change point");
         times.add(time);
-        return { time, ...parameters(point, pointPath) };
+        return { time, ...parameters(point, pointPath, legacy, polarity) };
       }).sort((a, b) => a.time - b.time);
       if (item.animation.enabled && keyframes.length < 2) fail(`${path}.animation`, "add at least two change points");
       result.animation = { enabled: item.animation.enabled, keyframes };
@@ -124,7 +127,7 @@
       eventIds.add(id);
       return { id, time: number(item.time, `${path}.time`, 0, duration), label: text(item.label, `${path}.label`, 100) };
     }).sort((a, b) => a.time - b.time || a.id.localeCompare(b.id));
-    return { version: 2, title: text(input.title, "title"), timeline: { duration, unit: input.timeline.unit }, people, relations, events };
+    return { version: 3, title: text(input.title, "title"), timeline: { duration, unit: input.timeline.unit }, people, relations, events };
   }
 
   function parseJSON(contents) {
@@ -135,7 +138,6 @@
   }
 
   function relationAt(relation, time) {
-    if (relation.kind === "neutral") return { strength: 0, distance: 0 };
     let result = { strength: relation.strength, distance: relation.distance };
     if (relation.animation.enabled) {
       let previous = { time: 0, ...result };
@@ -183,7 +185,7 @@
         const ai = a * 4, bi = b * 4;
         let dx = values[bi] - values[ai], dy = values[bi + 1] - values[ai + 1], distance = Math.hypot(dx, dy);
         if (distance < 0.001) { dx = Math.cos((a + b + 1) * 2.4); dy = Math.sin((a + b + 1) * 2.4); distance = 1; }
-        const displacement = relation.kind === "repulsion" ? Math.min(0, distance - params.distance) : distance - params.distance;
+        const displacement = params.strength < 0 ? Math.min(0, distance - params.distance) : distance - params.distance;
         const force = 28 * (params.strength / 100) ** 2 * displacement;
         const fx = force * dx / distance, fy = force * dy / distance;
         forces[a * 2] += fx; forces[a * 2 + 1] += fy;

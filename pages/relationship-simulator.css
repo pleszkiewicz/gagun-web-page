@@ -45,6 +45,7 @@
 .rs-node.is-selected .rs-node-circle { stroke-width: 2.5; }
 .rs-node-initials { fill: var(--rs-node); font-size: 14px; font-weight: 650; pointer-events: none; }
 .rs-node-name { fill: #3f4a61; font-size: 14px; font-weight: 500; stroke: #fcfcfe; stroke-width: 4px; paint-order: stroke; pointer-events: none; }
+.rs-map.rs-hide-names .rs-node-name { display: none; }
 .rs-legend { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 24px; padding: 13px 15px; border-top: 1px solid #eceef3; color: #6b768b; font-size: 12px; }
 .rs-legend > span { display: inline-flex; align-items: center; gap: 8px; }
 .rs-legend-line { display: inline-block; width: 24px; height: 0; border-top: 3px solid #8863bd; }
@@ -78,14 +79,12 @@
 .rs-field-hint { color: #7f899b; font-size: 12px; line-height: 1.6; font-weight: 400; }
 .rs-pair { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 8px; }
 .rs-pair > span { align-self: end; padding-bottom: 9px; color: #9c8db2; }
-.rs-bond-fields { display: grid; gap: 12px; }
+.rs-force-fields { display: grid; gap: 12px; }
 .rs-range-field { display: grid; gap: 6px; color: #566178; font-size: 14px; font-weight: 550; }
 .rs-range-field > span { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .rs-range-field output { color: var(--rs-purple); font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .rs-range-field input { width: 100%; margin: 0; }
-.rs-bond-fields > .rs-field-hint { margin-top: -7px; }
-.rs-current, .rs-neutral-note { border-radius: 7px; padding: 11px 12px; background: #f4f0fa; color: #7b609f; font-size: 12px; line-height: 1.6; }
-.rs-neutral-note { background: #f3f5f8; color: #6d788d; }
+.rs-current { border-radius: 7px; padding: 11px 12px; background: #f4f0fa; color: #7b609f; font-size: 12px; line-height: 1.6; }
 .rs-danger { color: #b2606a; }
 .rs-danger:hover { color: #973a48; }
 .rs-unspecified { margin-top: 18px; border-top: 1px solid #eceef3; padding-top: 16px; }
@@ -126,8 +125,9 @@
 .rs-scenarios { display: grid; grid-template-columns: minmax(240px, 360px) minmax(0, 1fr); align-items: center; gap: 18px; margin-bottom: 20px; padding: 16px 20px; border: 1px solid var(--rs-line); border-radius: 12px; background: #ffffffc4; }
 .rs-scenarios > div > p:first-child { color: #536078; font-size: 14px; }
 .rs-scenarios .rs-field-hint { margin-top: 5px; }
-.rs-focus { display: flex; align-items: center; gap: 8px; padding: 11px 18px; border-top: 1px solid #eceef3; color: #657187; font-size: 13px; cursor: pointer; }
-.rs-focus input { accent-color: var(--rs-purple); width: 16px; height: 16px; }
+.rs-map-options { display: flex; flex-wrap: wrap; gap: 10px 24px; padding: 11px 18px; border-top: 1px solid #eceef3; color: #657187; font-size: 13px; }
+.rs-map-options label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.rs-map-options input { accent-color: var(--rs-purple); width: 16px; height: 16px; flex-shrink: 0; }
 .rs-empty { position: absolute; top: 45%; left: 10%; right: 10%; color: #778398; text-align: center; font-size: 15px; pointer-events: none; }
 .rs-legend-line.rs-repulsion { border-top: 2px dashed #b85967; }
 .rs-node[data-role="partner"] { --rs-node: #b86f88; }
@@ -145,7 +145,6 @@
 .rs-points th:last-child, .rs-points td:last-child { width: 25px; padding-right: 0; }
 .rs-points input { display: block; width: 100%; min-width: 0; padding: 8px 4px; border: 1px solid #dde1e9; border-radius: 5px; color: #536078; background: #fff; font-size: 13px; }
 .rs-remove-point { width: 22px; min-height: 33px; padding: 0; background: transparent; color: #ac7886; font-size: 20px !important; }
-.rs-repulsion-note { padding: 10px; border-radius: 7px; background: #fcf0f3; color: #a66070; font-size: 12px; line-height: 1.6; }
 .rs-settings-form { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; gap: 10px; }
 .rs-event-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr) auto; align-items: end; gap: 10px; padding-top: 12px; border-top: 1px solid var(--rs-line); }
 .rs-event-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--rs-line); padding: 5px 0; font-size: 13px; }

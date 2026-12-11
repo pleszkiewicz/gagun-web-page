@@ -11,9 +11,9 @@
   const person = (id, name, role, x, y, appearsAt = 0, group = "") => ({ id, name, role, x, y, appearsAt, group });
   const point = (time, strength, distance) => ({ time, strength, distance });
   const bond = (id, source, target, strength, distance, keyframes = [], startsAt = 0) => ({
-    id, source, target, kind: "bond", strength, distance, startsAt, animation: { enabled: keyframes.length > 0, keyframes },
+    id, source, target, strength, distance, startsAt, animation: { enabled: keyframes.length > 0, keyframes },
   });
-  const story = (title, duration, people, relations, events = [], unit = "years") => ({ version: 2, title, timeline: { duration, unit }, people, relations,
+  const story = (title, duration, people, relations, events = [], unit = "years") => ({ version: 3, title, timeline: { duration, unit }, people, relations,
     events: events.map(([time, label], index) => ({ id: `chapter-${index}`, time, label })) });
 
   function familyStory() {
@@ -42,11 +42,18 @@
   }
 
   function parentsApart() {
-    const people = [person("adult-a", "Parent A", "parent", 320, 260), person("adult-b", "Parent B", "parent", 660, 260),
-      person("young-a", "Child A", "child", 430, 410), person("young-b", "Child B", "child", 550, 410)];
-    const relations = [bond("parents", "adult-a", "adult-b", 20, 330), bond("siblings", "young-a", "young-b", 65, 125)];
-    for (const parent of ["adult-a", "adult-b"]) for (const child of ["young-a", "young-b"]) relations.push(bond(`${parent}-${child}`, parent, child, 82, 175));
-    return story("Family 2 + 2 · distant parents", 12, people, relations, [[0, "Shared bonds to the children"]], "steps");
+    const people = [person("adult-a", "Parent A", "parent", 445, 260), person("adult-b", "Parent B", "parent", 555, 260),
+      person("young-a", "Child A", "child", 440, 410), person("young-b", "Child B", "child", 560, 410)];
+    const relations = [bond("parents", "adult-a", "adult-b", 96, 110, [
+      point(0, 96, 110), point(2, 96, 110), point(6, 0, 260), point(9, -55, 400), point(12, -95, 560),
+    ]), bond("siblings", "young-a", "young-b", 65, 125)];
+    for (const [parent, child, strength] of [["adult-a", "young-a", 96], ["adult-b", "young-a", 76], ["adult-a", "young-b", 78], ["adult-b", "young-b", 94]]) {
+      relations.push(bond(`${parent}-${child}`, parent, child, strength, 160));
+    }
+    return story("Family 2 + 2 · distant parents", 12, people, relations, [
+      [0, "A strong bond between the parents"], [2, "The parents' bond weakens"], [6, "Zero direct force between the parents"],
+      [9, "Growing repulsion · children keep their bonds"], [12, "Strong repulsion · different attachments"],
+    ], "steps");
   }
 
   function grownFamily() {
@@ -100,10 +107,10 @@
   function repulsionDemo() {
     const people = [person("person-a", "Person A", "friend", 375, 345), person("person-b", "Person B", "friend", 625, 345),
       person("friend-c", "Friend C", "friend", 500, 260), person("friend-d", "Friend D", "friend", 500, 430)];
-    const repulsion = { ...bond("repulsion-ab", "person-a", "person-b", 0, 300, [
-      point(0, 0, 300), point(2, 0, 300), point(5, 90, 300), point(8, 90, 520),
-      point(10, 90, 520), point(13, 25, 520), point(16, 25, 220), point(18, 0, 220),
-    ]), kind: "repulsion" };
+    const repulsion = bond("repulsion-ab", "person-a", "person-b", 0, 300, [
+      point(0, 0, 300), point(2, 0, 300), point(5, -90, 300), point(8, -90, 520),
+      point(10, -90, 520), point(13, -25, 520), point(16, -25, 220), point(18, 0, 220),
+    ]);
     const relations = [repulsion, bond("shared-friends", "friend-c", "friend-d", 85, 170)];
     for (const source of ["person-a", "person-b"]) for (const target of ["friend-c", "friend-d"]) relations.push(bond(`${source}-${target}`, source, target, 80, 150));
     return story("Repulsion · growing apart and reconnecting", 18, people, relations, [

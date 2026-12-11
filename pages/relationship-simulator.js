@@ -35,7 +35,7 @@ function renderRelationshipSimulator(container, { t }) {
               <div class="rs-map-caption"><span data-rs="motionState"></span><span id="rsMapHint">${tr("dragHint")}</span></div>
             </div>
             <div class="rs-legend" aria-label="${tr("legend")}"><span><i class="rs-legend-line rs-strong"></i>${tr("strong")}</span><span><i class="rs-legend-line rs-weak"></i>${tr("weak")}</span><span><i class="rs-legend-line rs-temporary"></i>${tr("animated")}</span><span><i class="rs-legend-line rs-repulsion"></i>${tr("repulsion")}</span><span><i class="rs-legend-line rs-neutral"></i>${tr("neutral")}</span></div>
-            <label class="rs-focus"><input type="checkbox" data-rs="focus">${tr("focusPerson")}</label>
+            <div class="rs-map-options"><label><input type="checkbox" data-rs="showNames" checked>${tr("showNames")}</label><label><input type="checkbox" data-rs="focus">${tr("focusPerson")}</label></div>
           </section>
           <section class="rs-timeline" aria-label="${tr("timeline")}">
             <div class="rs-timeline-heading"><div><h2>${tr("timeline")}</h2><p data-rs="chapter"></p></div><output data-rs="timeLabel" for="rsTime"></output></div>
@@ -66,18 +66,17 @@ function renderRelationshipSimulator(container, { t }) {
             <label class="rs-field">${tr("chooseRelation")}<select data-rs="relationList"></select></label>
             <form data-rs="relationForm" class="rs-form">
               <div class="rs-pair"><label class="rs-field">${tr("from")}<select data-rs="source"></select></label><span aria-hidden="true">↔</span><label class="rs-field">${tr("to")}<select data-rs="target"></select></label></div>
-              <label class="rs-field">${tr("relationType")}<select data-rs="kind"><option value="bond">${tr("bond")}</option><option value="repulsion">${tr("repulsion")}</option><option value="neutral">${tr("neutral")}</option></select></label>
               <label class="rs-field">${tr("startsAt")}<input data-rs="startsAt" type="number" min="0" step="any" value="0" required></label>
-              <div data-rs="bondFields" class="rs-bond-fields">
-                <p class="rs-repulsion-note" data-rs="repulsionNote" hidden>${tr("repulsionHint")}</p>
+              <div class="rs-force-fields">
                 <label class="rs-field">${tr("changeMode")}<select data-rs="changeMode"><option value="static">${tr("constant")}</option><option value="animated">${tr("animated")}</option></select></label>
-                <div data-rs="staticFields" class="rs-bond-fields">
-                  <label class="rs-range-field" for="rsStrength"><span>${tr("strength")}<output data-rs="strengthOutput" for="rsStrength"></output></span><input id="rsStrength" data-rs="strength" type="range" min="0" max="100" step="1" value="70"></label><p class="rs-field-hint">${tr("strengthHint")}</p>
+                <p class="rs-field-hint">${tr("strengthHint")}</p>
+                <div data-rs="staticFields" class="rs-force-fields">
+                  <label class="rs-range-field" for="rsStrength"><span>${tr("strength")}<output data-rs="strengthOutput" for="rsStrength"></output></span><input id="rsStrength" data-rs="strength" type="range" min="-100" max="100" step="1" value="70" list="rsStrengthStops"></label><datalist id="rsStrengthStops"><option value="-100"></option><option value="0"></option><option value="100"></option></datalist>
                   <label class="rs-range-field" for="rsDistance"><span data-rs="distanceHeading">${tr("distance")}<output data-rs="distanceOutput" for="rsDistance"></output></span><input id="rsDistance" data-rs="distance" type="range" min="70" max="600" step="1" value="140"></label><p class="rs-field-hint">${tr("distanceHint")}</p>
                 </div>
-                <div data-rs="trackFields" class="rs-track-fields" hidden><p class="rs-field-hint">${tr("pointsHint")}</p><table class="rs-points"><thead><tr><th>${tr("pointTime")}</th><th>${tr("strength")}</th><th data-rs="pointDistanceHeading">${tr("distance")}</th><th><span class="rs-sr-only">${tr("removePoint")}</span></th></tr></thead><tbody data-rs="points"></tbody></table><button type="button" class="rs-text-button" data-rs="addPoint">+ ${tr("addPoint")}</button></div>
+                <div data-rs="trackFields" class="rs-track-fields" hidden><p class="rs-field-hint">${tr("pointsHint")}</p><table class="rs-points"><thead><tr><th>${tr("pointTime")}</th><th>${tr("strength")}</th><th>${tr("distanceOrRange")}</th><th><span class="rs-sr-only">${tr("removePoint")}</span></th></tr></thead><tbody data-rs="points"></tbody></table><button type="button" class="rs-text-button" data-rs="addPoint">+ ${tr("addPoint")}</button></div>
               </div>
-              <p class="rs-neutral-note" data-rs="neutralNote" hidden>${tr("neutralHint")}</p><div class="rs-current" data-rs="effective"></div><button type="button" class="rs-text-button" data-rs="relationArrival">${tr("goToConnection")}</button>
+              <div class="rs-current" data-rs="effective"></div><button type="button" class="rs-text-button" data-rs="relationArrival">${tr("goToConnection")}</button>
               <button type="submit" class="rs-button rs-primary">${tr("saveRelation")}</button><button type="button" class="rs-text-button rs-danger" data-rs="removeRelation">${tr("removeRelation")}</button>
             </form><p class="rs-field-hint rs-unspecified">${tr("unspecifiedHint")}</p>
           </section>
@@ -96,6 +95,11 @@ function renderRelationshipSimulator(container, { t }) {
   }
   function attempt(action) { try { action(); } catch (error) { notice(tr("editError", { detail: error.message.replace(/^[^:]+:\s*/, "") }), true); } }
   function personName(snapshot, id) { return snapshot.people.find(person => person.id === id)?.name || ""; }
+  function signed(value) { const rounded = Number(value.toFixed(1)); return `${rounded > 0 ? "+" : ""}${rounded}`; }
+  function forceLabel(strength) { return tr(strength < 0 ? "repulsion" : strength > 0 ? "bond" : "neutral"); }
+  function connectionSummary(snapshot, relation) {
+    return `${personName(snapshot, relation.source === selectedPerson ? relation.target : relation.source)} · ${signed(relation.effectiveStrength)} · ${forceLabel(relation.effectiveStrength)}`;
+  }
   function relationLabel(snapshot, relation) { return `${personName(snapshot, relation.source)} ↔ ${personName(snapshot, relation.target)}`; }
   function uniqueId(prefix) {
     const snapshot = sim.snapshot(), existing = new Set([...snapshot.people, ...snapshot.relations, ...snapshot.events].map(item => item.id));
@@ -108,10 +112,10 @@ function renderRelationshipSimulator(container, { t }) {
     onMove(id, point, phase) { if (phase !== "release") { playing = false; exploring = true; } sim.move(id, point, phase); dirty = true; },
   });
   function go(time) { map.release(); playing = false; exploring = false; accumulator = 0; sim.seek(Number(time)); dirty = true; }
-  function mutate(command) { map.release(); sim.edit(command); playing = false; exploring = false; rebuild(); notice(tr("saved")); }
+  function mutate(command) { map.release(); sim.edit(command); preset = ""; playing = false; exploring = false; rebuild(); notice(tr("saved")); }
   function addPointRow(point) {
     const row = document.createElement("tr");
-    for (const [key, min, max] of [["time", 0, sim.snapshot().timeline.duration], ["strength", 0, 100], ["distance", 70, 600]]) {
+    for (const [key, min, max] of [["time", 0, sim.snapshot().timeline.duration], ["strength", -100, 100], ["distance", 70, 600]]) {
       const cell = document.createElement("td"), input = document.createElement("input");
       input.type = "number"; input.step = "any"; input.min = min; input.max = max; input.required = true; input.value = point[key]; input.dataset.param = key;
       input.setAttribute("aria-label", tr(`pointLabels.${key}`)); cell.append(input); row.append(cell);
@@ -120,13 +124,13 @@ function renderRelationshipSimulator(container, { t }) {
   }
   function readPoints() { return [...ui.points.rows].map(row => Object.fromEntries([...row.querySelectorAll("input")].map(input => [input.dataset.param, Number(input.value)]))); }
   function syncFields() {
-    const neutral = ui.kind.value === "neutral", animated = ui.changeMode.value === "animated";
-    ui.bondFields.hidden = neutral; ui.neutralNote.hidden = !neutral; ui.repulsionNote.hidden = ui.kind.value !== "repulsion";
+    const animated = ui.changeMode.value === "animated", strength = Number(ui.strength.value);
     ui.staticFields.hidden = animated; ui.trackFields.hidden = !animated;
-    for (const input of ui.bondFields.querySelectorAll("input,select")) input.disabled = neutral || (ui.staticFields.contains(input) && animated) || (ui.trackFields.contains(input) && !animated);
-    ui.strengthOutput.textContent = `${ui.strength.value} / 100`; ui.distanceOutput.textContent = ui.distance.value;
-    ui.distanceHeading.firstChild.nodeValue = tr(ui.kind.value === "repulsion" ? "repulsionRange" : "distance");
-    ui.pointDistanceHeading.textContent = tr(ui.kind.value === "repulsion" ? "repulsionRange" : "distance");
+    for (const input of ui.staticFields.querySelectorAll("input")) input.disabled = animated;
+    for (const input of ui.trackFields.querySelectorAll("input")) input.disabled = !animated;
+    ui.strengthOutput.textContent = `${signed(strength)} / 100`; ui.distanceOutput.textContent = ui.distance.value;
+    ui.strength.setAttribute("aria-valuetext", `${signed(strength)} · ${forceLabel(strength)}`);
+    ui.distanceHeading.firstChild.nodeValue = tr(strength < 0 ? "repulsionRange" : "distance");
     dirty = true;
   }
   function showInspector() {
@@ -140,7 +144,7 @@ function renderRelationshipSimulator(container, { t }) {
       ui.removePerson.disabled = snapshot.people.length === 1; ui.personConnections.replaceChildren();
       for (const relation of snapshot.relations.filter(item => [item.source, item.target].includes(person.id))) {
         const button = document.createElement("button"); button.type = "button"; button.className = "rs-connection"; button.dataset.connection = relation.id;
-        button.textContent = `${personName(snapshot, relation.source === person.id ? relation.target : relation.source)} · ${tr(relation.kind)}`; ui.personConnections.append(button);
+        button.textContent = connectionSummary(snapshot, relation); ui.personConnections.append(button);
       }
       if (!ui.personConnections.childElementCount) ui.personConnections.textContent = tr("noConnections");
     }
@@ -151,7 +155,7 @@ function renderRelationshipSimulator(container, { t }) {
       if (target) { pair = { source, target: target.id }; break; }
     }
     ui.relationList.value = relation ? relation.id : ""; ui.source.value = relation?.source || pair?.source || selectedPerson; ui.target.value = relation?.target || pair?.target || "";
-    ui.kind.value = relation?.kind || "bond"; ui.startsAt.value = relation?.startsAt ?? Number(sim.time.toFixed(2)); ui.startsAt.max = snapshot.timeline.duration;
+    ui.startsAt.value = relation?.startsAt ?? Number(sim.time.toFixed(2)); ui.startsAt.max = snapshot.timeline.duration;
     ui.strength.value = relation?.strength ?? 70; ui.distance.value = relation?.distance ?? 140; ui.changeMode.value = relation?.animation?.enabled ? "animated" : "static";
     ui.points.replaceChildren(); for (const point of relation?.animation?.keyframes || []) addPointRow(point);
     ui.removeRelation.hidden = !relation; ui.relationArrival.hidden = !relation;
@@ -191,7 +195,7 @@ function renderRelationshipSimulator(container, { t }) {
   }
   function paint() {
     const snapshot = sim.snapshot(), active = snapshot.people.filter(person => person.active);
-    mapMoving = map.render(snapshot, { person: selectedPerson, relation: selectedRelation, tab, focus: ui.focus.checked });
+    mapMoving = map.render(snapshot, { person: selectedPerson, relation: selectedRelation, tab, focus: ui.focus.checked, showNames: ui.showNames.checked });
     ui.counts.textContent = tr("counts", { active: active.length, people: snapshot.people.length, relations: snapshot.relations.filter(relation => relation.active).length });
     const futureFocus = ui.focus.checked && tab === "person" && !active.some(person => person.id === selectedPerson);
     ui.empty.hidden = active.length > 0 && !futureFocus; ui.empty.textContent = tr(futureFocus ? "futureFocus" : "emptyHistory");
@@ -202,12 +206,17 @@ function renderRelationshipSimulator(container, { t }) {
     ui.motion.textContent = tr(motion ? "pauseMotion" : "resumeMotion"); ui.motion.disabled = playing; ui.motion.setAttribute("aria-pressed", String(motion));
     ui.motionState.textContent = tr(playing ? "historyPlayback" : exploring ? "freeExploration" : "historyPreview");
     const relation = snapshot.relations.find(item => item.id === selectedRelation);
-    ui.effective.textContent = relation ? !relation.active ? tr("notPresent") : relation.kind === "neutral" ? tr("neutralCurrent") : tr("effective", { value: relation.effectiveStrength.toFixed(0), distance: relation.effectiveDistance.toFixed(0) }) : tr(ui.addRelation.disabled ? "noAvailablePair" : "newRelationHint");
+    ui.effective.textContent = relation ? !relation.active ? tr("notPresent") : !relation.effectiveStrength ? tr("neutralCurrent") : tr("effective", { kind: forceLabel(relation.effectiveStrength), value: signed(relation.effectiveStrength), parameter: tr(relation.effectiveStrength < 0 ? "repulsionRange" : "distance"), distance: relation.effectiveDistance.toFixed(0) }) : tr(ui.addRelation.disabled ? "noAvailablePair" : "newRelationHint");
+    if (tab === "person") for (const button of ui.personConnections.children) {
+      const connection = snapshot.relations.find(item => item.id === button.dataset.connection);
+      button.textContent = connectionSummary(snapshot, connection);
+    }
     dirty = false;
   }
   function loadScenario(id) {
     importRequest++; map.release(); sim = engine.create(scenarios.create(id)); preset = id; selectedPerson = sim.snapshot().people[0].id; selectedRelation = sim.snapshot().relations[0]?.id || "";
-    playing = false; exploring = false; accumulator = 0; rebuild(); map.render(sim.snapshot(), { person: selectedPerson, relation: selectedRelation, tab, focus: ui.focus.checked }); map.fit(); notice(tr("exampleLoaded"));
+    ui.focus.checked = false;
+    playing = false; exploring = false; accumulator = 0; rebuild(); map.render(sim.snapshot(), { person: selectedPerson, relation: selectedRelation, tab, focus: ui.focus.checked, showNames: ui.showNames.checked }); map.fit(); notice(tr("exampleLoaded"));
   }
   ui.scenario.replaceChildren(...scenarios.list.map(entry => option(entry.id, tr(`scenarios.${entry.key}.title`))), option("", tr("customOption")));
   listen(ui.scenario, "change", () => { if (ui.scenario.value) loadScenario(ui.scenario.value); else ui.scenario.value = preset; });
@@ -219,7 +228,7 @@ function renderRelationshipSimulator(container, { t }) {
   listen(ui.personList, "change", () => { selectedPerson = ui.personList.value; showInspector(); });
   listen(ui.relationList, "change", () => { selectedRelation = ui.relationList.value; showInspector(); });
   listen(ui.personConnections, "click", event => { const button = event.target.closest("[data-connection]"); if (button) { selectedRelation = button.dataset.connection; tab = "relation"; showInspector(); } });
-  for (const element of [ui.kind, ui.strength, ui.distance]) listen(element, "input", syncFields);
+  for (const element of [ui.strength, ui.distance]) listen(element, "input", syncFields);
   listen(ui.changeMode, "change", () => {
     if (ui.changeMode.value === "animated" && ui.points.rows.length < 2) { ui.points.replaceChildren(); for (const time of [0, sim.snapshot().timeline.duration]) addPointRow({ time, strength: Number(ui.strength.value), distance: Number(ui.distance.value) }); }
     syncFields();
@@ -231,7 +240,7 @@ function renderRelationshipSimulator(container, { t }) {
     let start = 0, end = duration;
     for (let i = 1; i < times.length; i++) if (i === 1 || times[i] - times[i - 1] > end - start) { start = times[i - 1]; end = times[i]; }
     const current = sim.snapshot().relations.find(relation => relation.id === selectedRelation);
-    addPointRow({ time: Number(((start + end) / 2).toFixed(6)), strength: current?.effectiveStrength || Number(ui.strength.value), distance: current?.effectiveDistance || Number(ui.distance.value) }); syncFields();
+    addPointRow({ time: Number(((start + end) / 2).toFixed(6)), strength: current?.effectiveStrength ?? Number(ui.strength.value), distance: current?.effectiveDistance ?? Number(ui.distance.value) }); syncFields();
   });
   listen(ui.points, "click", event => { const button = event.target.closest("[data-remove-point]"); if (button) button.closest("tr").remove(); });
   listen(ui.personForm, "submit", event => { event.preventDefault(); attempt(() => mutate({ type: "person", person: { id: selectedPerson, name: ui.personName.value, role: ui.personRole.value, group: ui.personGroup.value, appearsAt: Number(ui.appearsAt.value) } })); });
@@ -244,8 +253,8 @@ function renderRelationshipSimulator(container, { t }) {
   listen(ui.addRelation, "click", () => { selectedRelation = ""; tab = "relation"; showInspector(); ui.source.focus(); });
   listen(ui.relationForm, "submit", event => {
     event.preventDefault(); attempt(() => {
-      const relation = { id: selectedRelation || uniqueId("connection"), source: ui.source.value, target: ui.target.value, kind: ui.kind.value, startsAt: Number(ui.startsAt.value) };
-      if (relation.kind !== "neutral") Object.assign(relation, { strength: Number(ui.strength.value), distance: Number(ui.distance.value), animation: { enabled: ui.changeMode.value === "animated", keyframes: readPoints() } });
+      const relation = { id: selectedRelation || uniqueId("connection"), source: ui.source.value, target: ui.target.value, startsAt: Number(ui.startsAt.value),
+        strength: Number(ui.strength.value), distance: Number(ui.distance.value), animation: { enabled: ui.changeMode.value === "animated", keyframes: readPoints() } };
       mutate({ type: "relation", relation }); selectedRelation = relation.id; showInspector();
     });
   });
@@ -255,6 +264,7 @@ function renderRelationshipSimulator(container, { t }) {
     go(Math.max(relation.startsAt, ...snapshot.people.filter(person => [relation.source, relation.target].includes(person.id)).map(person => person.appearsAt)));
   });
   listen(ui.focus, "change", () => { tab = "person"; showInspector(); map.fit(); });
+  listen(ui.showNames, "change", () => { dirty = true; });
   listen(ui.motion, "click", () => { motion = !motion; if (motion) exploring = true; accumulator = 0; dirty = true; });
   listen(ui.play, "click", () => { map.release(); if (sim.time >= sim.snapshot().timeline.duration) sim.seek(0); playing = !playing; if (playing) { sim.seek(sim.time); exploring = false; } dirty = true; });
   listen(ui.time, "input", () => go(ui.time.value));
@@ -271,7 +281,7 @@ function renderRelationshipSimulator(container, { t }) {
       if (file.size > engine.limits.fileBytes) throw new Error(tr("fileTooLarge"));
       const parsed = engine.parseJSON(await file.text()); if (disposed || request !== importRequest) return;
       map.release(); sim = engine.create(parsed); preset = ""; selectedPerson = parsed.people[0].id; selectedRelation = parsed.relations[0]?.id || ""; tab = selectedRelation ? "relation" : "person";
-      playing = false; exploring = false; accumulator = 0; rebuild(); map.render(sim.snapshot(), { person: selectedPerson, relation: selectedRelation, tab, focus: ui.focus.checked }); map.fit(); notice(tr("imported"));
+      playing = false; exploring = false; accumulator = 0; ui.focus.checked = false; rebuild(); map.render(sim.snapshot(), { person: selectedPerson, relation: selectedRelation, tab, focus: ui.focus.checked, showNames: ui.showNames.checked }); map.fit(); notice(tr("imported"));
     } catch (error) { if (!disposed && request === importRequest) notice(tr("importError", { detail: error.message }), true); }
   });
   listen(ui.export, "click", () => {
