@@ -3,12 +3,9 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <base href="">
     <script>
-      if (window.location.protocol !== "file:") {
-        const base = document.createElement("base");
-        base.href = "/";
-        document.head.append(base);
-      }
+      if (window.location.protocol !== "file:") document.querySelector("base").href = "/";
     </script>
     <title data-i18n="app.title">Gagun Web Page</title>
     <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
@@ -19,9 +16,10 @@
     <link rel="stylesheet" href="pages/bomberman.css?v=7">
     <link rel="stylesheet" href="pages/orbital.css?v=6">
     <link rel="stylesheet" href="pages/relationship-simulator.css?v=4">
+    <link rel="stylesheet" href="pages/christmas-tree.css?v=2">
     <script src="https://cdn.jsdelivr.net/npm/mathjs@12/lib/browser/math.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
-    <script src="locales/en.js?v=25" defer></script>
+    <script src="locales/en.js?v=27" defer></script>
     <script src="pages/plotter-2d.js" defer></script>
     <script src="pages/plotter-3d.js" defer></script>
     <script src="pages/fourier-epicycles.js" defer></script>
@@ -55,8 +53,9 @@
     <script src="assets/relationship/scenarios.js?v=5" defer></script>
     <script src="assets/relationship/map.js?v=5" defer></script>
     <script src="pages/relationship-simulator.js?v=7" defer></script>
+    <script src="pages/christmas-tree.js?v=3" defer></script>
     <script src="analytics.js" data-cloudflare-token="68a079a038514853a80c82afbabdf843" defer></script>
-    <script src="app.js?v=4.2" defer></script>
+    <script src="app.js?v=4.3" defer></script>
   </head>
   <body>
     <div class="site-shell">

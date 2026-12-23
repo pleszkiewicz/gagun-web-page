@@ -58,13 +58,15 @@ jobs:
             throw new Error("No app routes found; refusing to deploy without route entry points.");
           }
 
+          // Give the preload scanner the root path before any scripts run on /<page-id>/.
+          const routeIndex = index.replace('<base href="">', '<base href="/">');
           for (const page of pages) {
             if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(page.id)) {
               throw new Error(`Invalid app route: ${page.id}`);
             }
 
             fs.mkdirSync(page.id);
-            fs.copyFileSync("index.html", `${page.id}/index.html`);
+            fs.writeFileSync(`${page.id}/index.html`, routeIndex);
             console.log(`Generated /${page.id}/index.html`);
           }
           NODE

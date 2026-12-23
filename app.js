@@ -28,6 +28,10 @@ const navigationSections = [
     id: "simulations",
     titleKey: "navigation.sections.simulations",
   },
+  {
+    id: "seasonal",
+    titleKey: "navigation.sections.seasonal",
+  },
 ];
 
 const pageThemeVariables = {

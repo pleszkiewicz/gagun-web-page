@@ -10,6 +10,7 @@ HTML web page created by Gagun
 - `pages/plotter-3d.js` registers the `3D Plotter` page.
 - `pages/fourier-epicycles.js` registers the Fourier epicycles animation page.
 - `pages/fractals.js` registers the animated black-and-white Julia sets page.
+- `pages/christmas-tree.js` registers the interactive Christmas Tree under Seasonal. Its local renderer, fonts and music load when you visit the page.
 - `pages/periodic-table.js` registers an interactive periodic table with element details and category legend.
 - `pages/lines.js` registers the Lines game start screen with keyboard control groups.
 - `pages/bomberman.js` registers `/bomberman`, a local 2–4 player arena game with keyboard registration, three visual styles, replaceable SVG artwork and WAV sound effects. See the [game design, controls and asset guide](docs/bomberman/README.md).
@@ -24,6 +25,16 @@ To add another page, create a new file in `pages/`, push a page module into `win
 Pages use clean paths such as `/julia-sets`, `/periodic-table`, and `/lines` so analytics can report individual page URLs. Before publishing to GitHub Pages, the deployment workflow loads the page modules included in `index.html` and copies the application shell to `<page-id>/index.html` for every registered page. This lets direct visits and browser refreshes work on static hosting, including URLs with a trailing slash. New pages are included automatically when registered and loaded in `index.html`.
 
 The application shell sets its base URL to `/`, so scripts, styles, and images still load from the site root on each route. The `_redirects` file provides the equivalent fallback on Cloudflare Pages; GitHub Pages does not use it.
+
+## Christmas Tree
+
+Open `/christmas-tree` to adjust the tree. Share a greeting with a link such as `/christmas-tree?wishes=Wesołych%20Świąt!%0ADla%20całej%20rodziny`. The `wishes` parameter accepts plain text and line breaks (`%0A`). Use `URLSearchParams` for names or messages that include `+`, `&` or `#`. The text is part of the URL.
+
+With a greeting, the settings drawer starts closed. Use the sliders icon in the top right to show or hide the drawer, or press Escape to close it. Portrait layouts put the greeting below the tree. Use `card=0` to start with the drawer open or `card=1` to start with it closed. The original `message` parameter is a fallback for `wishes`.
+
+The page also accepts `title`, `icon`, `color` (six hex digits), `rotate`, `snow` and `music` (0 or 1). The player shuffles three local MP3s when the page opens and repeats that order. If autoplay is blocked, interact with the tree or press Play. Use `music=0` to start with music off. While the tree is open, `window.Choinka3D.configure({ wishes: "Merry Christmas!" })` updates the preview and `window.Choinka3D.url()` returns the corresponding link.
+
+The tree uses WebGL 2. Open `index.html?music=0#christmas-tree` from disk or use the site's HTTP routes. See [asset credits](assets/christmas-tree/LICENSES.txt) for the renderer, fonts and audio.
 
 ## Ełk traffic pilot
 
