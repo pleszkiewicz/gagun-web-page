@@ -1,5 +1,5 @@
 window.gagunChristmasTree.createCard = function createCard({ page, get, tr, player, signal }) {
-  const keys = ["title", "color", "icon", "wishes", "message", "card", "snow", "music", "rotate"];
+  const keys = ["title", "color", "icon", "message", "card", "snow", "music", "rotate"];
   const settings = get("settings");
   const panel = get("panel");
   const greeting = get("greeting");
@@ -9,6 +9,7 @@ window.gagunChristmasTree.createCard = function createCard({ page, get, tr, play
   const portrait = matchMedia("(max-aspect-ratio: 1/1)");
   const motion = !matchMedia("(prefers-reduced-motion: reduce)").matches;
   let params = new URLSearchParams(location.search);
+  params.delete("wishes");
   let onUpdate;
 
   function read(key) {
@@ -118,20 +119,20 @@ window.gagunChristmasTree.createCard = function createCard({ page, get, tr, play
   }
 
   function apply(changed) {
-    const text = params.has("wishes") ? params.get("wishes").trim() : read("message");
+    const message = read("message");
     const config = {
       title: read("title") || tr("title"), color: read("color").replace(/^#/, ""),
-      icon: read("icon"), wishes: text, card: flag("card", !!text),
+      icon: read("icon"), message, card: flag("card", !!message),
       snow: flag("snow", motion), rotate: flag("rotate", motion), music: flag("music", true),
     };
     document.title = read("title") || defaultTitle;
     get("brandTitle").textContent = config.title;
     if (changed.includes("icon")) setIcon(config.icon);
     config.tint = theme(config.color);
-    wishes.textContent = text;
-    greeting.hidden = !text;
-    page.classList.toggle("with-wishes", !!text);
-    if (changed.some(key => ["card", "wishes", "message"].includes(key))) {
+    wishes.textContent = message;
+    greeting.hidden = !message;
+    page.classList.toggle("with-wishes", !!message);
+    if (changed.includes("card") || changed.includes("message")) {
       setOpen(!config.card && (params.has("card") || !portrait.matches));
     }
     fit();

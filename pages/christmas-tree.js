@@ -7,7 +7,7 @@
     const files = ["generator", "three.bundle", "snow", "scene", "player", "card"];
     dependencies ??= Promise.all(files.map(name => new Promise((resolve, reject) => {
       const script = document.createElement("script");
-      script.src = "assets/christmas-tree/" + name + ".js?v=3";
+      script.src = "assets/christmas-tree/" + name + ".js?v=4";
       script.onload = resolve;
       script.onerror = reject;
       document.head.append(script);

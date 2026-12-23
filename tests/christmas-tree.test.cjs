@@ -21,6 +21,43 @@ test("the static route generator discovers the Christmas tree in Seasonal", () =
   assert.equal(label, "Christmas Tree");
 });
 
+function makeCard(query) {
+  const window = { gagunChristmasTree: {}, addEventListener() {} };
+  const location = new URL("https://example.com/christmas-tree/?" + query);
+  const document = { addEventListener() {}, fonts: { ready: Promise.resolve() } };
+  const elements = {};
+  const get = id => elements[id] ??= {
+    style: {}, contains: () => false, addEventListener() {},
+    setAttribute() {}, removeAttribute() {}, toggleAttribute() {},
+  };
+  const page = { style: { setProperty() {}, removeProperty() {} }, classList: { toggle() {} } };
+  vm.runInNewContext(read("assets/christmas-tree/card.js"), {
+    window, document, location, URL, URLSearchParams,
+    matchMedia: () => ({ matches: false }),
+    getComputedStyle: () => ({ fontSize: "32px" }),
+    ResizeObserver: class { observe() {} },
+  });
+  const { initial } = window.gagunChristmasTree.createCard({
+    page, get, tr: key => key, player: { autoplay() {} }, signal: new AbortController().signal,
+  });
+  return { initial, elements, api: window.Choinka3D };
+}
+
+test("only message sets the greeting in the URL, preview and shared links", () => {
+  const { initial, elements, api } = makeCard("wishes=Old&message=Wesołych+Świąt!%0ADla+Ani&snow=0");
+  assert.equal(initial.message, "Wesołych Świąt!\nDla Ani");
+  assert.equal(elements.wishes.textContent, initial.message);
+  assert.equal(elements.panel.inert, true);
+  api.configure({ message: "A & B" });
+  api.configure({ wishes: "Ignored" });
+  assert.equal(elements.wishes.textContent, "A & B");
+  const params = new URL(api.url({ wishes: "Ignored" })).searchParams;
+  assert.equal(params.get("message"), "A & B");
+  assert.equal(params.get("snow"), "0");
+  assert.equal(params.has("wishes"), false);
+  assert.equal(makeCard("wishes=Old").elements.greeting.hidden, true);
+});
+
 test("flakes fall at real time while the ground accumulates one third of each deposit", () => {
   const context = vm.createContext({ window: { gagunChristmasTree: {} }, AbortController });
   for (const name of ["three.bundle", "generator", "snow"]) {

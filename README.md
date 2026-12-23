@@ -28,11 +28,11 @@ The application shell sets its base URL to `/`, so scripts, styles, and images s
 
 ## Christmas Tree
 
-Open `/christmas-tree` to adjust the tree. Share a greeting with a link such as `/christmas-tree?wishes=Wesołych%20Świąt!%0ADla%20całej%20rodziny`. The `wishes` parameter accepts plain text and line breaks (`%0A`). Use `URLSearchParams` for names or messages that include `+`, `&` or `#`. The text is part of the URL.
+Open `/christmas-tree` to adjust the tree. Share a greeting with a link such as `/christmas-tree?message=Wesołych%20Świąt!%0ADla%20całej%20rodziny`. The `message` parameter accepts plain text and line breaks (`%0A`). Use `URLSearchParams` for names or messages that include `+`, `&` or `#`. The text is part of the URL.
 
-With a greeting, the settings drawer starts closed. Use the sliders icon in the top right to show or hide the drawer, or press Escape to close it. Portrait layouts put the greeting below the tree. Use `card=0` to start with the drawer open or `card=1` to start with it closed. The original `message` parameter is a fallback for `wishes`.
+With a greeting, the settings drawer starts closed. Use the sliders icon in the top right to show or hide the drawer, or press Escape to close it. Portrait layouts put the greeting below the tree. Use `card=0` to start with the drawer open or `card=1` to start with it closed.
 
-The page also accepts `title`, `icon`, `color` (six hex digits), `rotate`, `snow` and `music` (0 or 1). The player shuffles three local MP3s when the page opens and repeats that order. If autoplay is blocked, interact with the tree or press Play. Use `music=0` to start with music off. While the tree is open, `window.Choinka3D.configure({ wishes: "Merry Christmas!" })` updates the preview and `window.Choinka3D.url()` returns the corresponding link.
+The page also accepts `title`, `icon`, `color` (six hex digits), `rotate`, `snow` and `music` (0 or 1). The player shuffles three local MP3s when the page opens and repeats that order. If autoplay is blocked, interact with the tree or press Play. Use `music=0` to start with music off. While the tree is open, `window.Choinka3D.configure({ message: "Merry Christmas!" })` updates the preview and `window.Choinka3D.url()` returns the corresponding link.
 
 The tree uses WebGL 2. Open `index.html?music=0#christmas-tree` from disk or use the site's HTTP routes. See [asset credits](assets/christmas-tree/LICENSES.txt) for the renderer, fonts and audio.
 
