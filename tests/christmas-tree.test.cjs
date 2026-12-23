@@ -100,6 +100,16 @@ function makePlayer(random) {
   return { player, carol, music, label, canvas };
 }
 
+test("Jingle Bells and Last Christmas each open 45% of visits, Silent Night 10%", () => {
+  const counts = {};
+  for (let i = 0; i < 100; i++) {
+    const { label } = makePlayer(() => (i + 0.5) / 100);
+    const title = label.textContent;
+    counts[title] = (counts[title] ?? 0) + 1;
+  }
+  assert.deepEqual(counts, { "Jingle Bells": 45, "Last Christmas": 45, "Silent Night": 10 });
+});
+
 test("each visit shuffles the three MP3s once and automatically loops that order", () => {
   const songs = ["Jingle Bells", "Last Christmas", "Silent Night"];
   const orders = new Set();

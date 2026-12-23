@@ -1,13 +1,21 @@
 window.gagunChristmasTree.createPlayer = function createPlayer({ get, tr }) {
   const songs = [
-    { title: "Silent Night", file: "silent-night.mp3" },
-    { title: "Last Christmas", file: "last-christmas.mp3" },
-    { title: "Jingle Bells", file: "jingle-bells.mp3" },
+    { title: "Silent Night", file: "silent-night.mp3", openingWeight: 10 },
+    { title: "Last Christmas", file: "last-christmas.mp3", openingWeight: 45 },
+    { title: "Jingle Bells", file: "jingle-bells.mp3", openingWeight: 45 },
   ];
   const audio = get("carol");
   const button = get("music");
-  // Shuffle once per visit, then loop the same order.
-  for (let i = 0; i < songs.length - 1; i++) {
+
+  // Weight only the opening song, then shuffle the rest once per visit.
+  const totalWeight = songs.reduce((sum, song) => sum + song.openingWeight, 0);
+  let roll = Math.random() * totalWeight;
+  const first = songs.findIndex(song => {
+    roll -= song.openingWeight;
+    return roll < 0;
+  });
+  [songs[0], songs[first]] = [songs[first], songs[0]];
+  for (let i = 1; i < songs.length - 1; i++) {
     const j = i + Math.floor(Math.random() * (songs.length - i));
     [songs[i], songs[j]] = [songs[j], songs[i]];
   }
