@@ -15,19 +15,6 @@
 .page-viewport[data-page-id="christmas-tree"] > .page-host { height: 100%; min-height: 0; }
 .page-viewport[data-page-id="christmas-tree"]::before { display: none; }
 .page-viewport[data-page-id="christmas-tree"]:focus { outline: none; }
-.site-shell:has(> [data-page-id="christmas-tree"]) > .menu-toggle {
-  top: var(--ct-top);
-  left: var(--ct-gap);
-  width: var(--ct-size);
-  height: var(--ct-size);
-  gap: 4px;
-  border: 1px solid #c6ffff26;
-  border-radius: 12px;
-  background: #d1ffff06;
-  box-shadow: none;
-}
-.site-shell:has(> [data-page-id="christmas-tree"]) > .menu-toggle span { height: 2px; width: 18px; background: #d1dfdf; }
-.site-shell:has(> [data-page-id="christmas-tree"]) > .menu-toggle:hover { background: #d1ffff16; }
 
 .ct-page {
   --center: #153535;
@@ -97,7 +84,7 @@
   position: absolute;
   z-index: 3;
   top: var(--ct-top);
-  left: calc(var(--ct-gap) + var(--ct-size) + 22px);
+  left: var(--ct-gap);
   right: var(--ct-gap);
   justify-content: space-between;
   gap: 16px;
@@ -246,7 +233,7 @@
 @media (max-width: 860px) {
   .site-shell:has(> [data-page-id="christmas-tree"]) { --ct-gap: 16px; --ct-size: 38px; }
   .ct-page { --panel-width: 278px; }
-  .ct-page header { gap: 10px; left: calc(var(--ct-gap) + var(--ct-size) + 12px); }
+  .ct-page header { gap: 10px; }
   .ct-brand { gap: 8px; }
   .ct-brand h1 { font-size: 19px; }
   #ct-defaultLogo { width: 25px; height: 32px; }
@@ -288,7 +275,7 @@
 }
 @media (max-width: 370px) {
   .site-shell:has(> [data-page-id="christmas-tree"]) { --ct-gap: 9px; --ct-size: 32px; }
-  .ct-page header { gap: 6px; left: 48px; }
+  .ct-page header { gap: 6px; }
   .ct-actions { gap: 4px; }
   .ct-brand h1 { font-size: 13px; letter-spacing: -.05em; }
 }

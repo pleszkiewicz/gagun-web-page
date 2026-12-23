@@ -135,6 +135,7 @@
   window.gagunPageModules.push({
     id: "christmas-tree",
     sectionId: "seasonal",
+    hideNavigation: true,
     navKey: "pages.christmasTree.title",
     titleKey: "pages.christmasTree.title",
     render,

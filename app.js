@@ -362,8 +362,18 @@ function renderNavigationSection(section) {
   shell.pageList.append(sectionElement);
 }
 
-function renderNavigation() {
+function renderNavigation(page) {
+  const hidden = Boolean(page?.hideNavigation);
+  shell.menuToggle.hidden = hidden;
+  shell.sideNav.hidden = hidden;
   shell.pageList.replaceChildren();
+  if (hidden) {
+    if (document.body.classList.contains("is-navigation-open")) {
+      closeNavigation({ restoreFocus: false });
+    }
+    return;
+  }
+
   getSectionedPages().forEach(renderNavigationSection);
   setNavigationInteractivity(document.body.classList.contains("is-navigation-open"));
 }
@@ -418,7 +428,7 @@ function renderActivePage() {
 
   appState.activePageId = page?.id || "";
   applyPageTheme(page);
-  renderNavigation();
+  renderNavigation(page);
 
   if (!page) {
     showUnavailablePage();
@@ -476,10 +486,11 @@ window.addEventListener("hashchange", handleLegacyHashChange);
 
 desktopOnlyMediaQueries.forEach((query) => {
   query.addEventListener("change", () => {
-    if (getActivePage()?.requiresDesktop) {
+    const page = getActivePage();
+    if (page?.requiresDesktop) {
       renderActivePage();
     } else {
-      renderNavigation();
+      renderNavigation(page);
     }
   });
 });
